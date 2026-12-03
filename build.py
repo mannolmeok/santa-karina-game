@@ -10,7 +10,7 @@ BLOCK = {'hd_': 3, 'px_': 5, 'th_': 5, 'ob_': 4}
 assets = {}
 for f in sorted(glob.glob(f'{G}/assets/*.png')):
     n = os.path.basename(f)[:-4]
-    if 'sheet' in n or n[:3] in ('hd_', 'px_'):
+    if 'sheet' in n or n[:3] in ('hd_', 'px_', 'ob_', 'th_'):
         continue
     im = Image.open(f).convert('RGBA')
     b = BLOCK.get(n[:3], 1)

@@ -44,7 +44,7 @@ function cleanup(){Walk.stop();FL.close();Shorts.stop();Reels.unembed();Reels.sh
 async function runPhase(fn,retry){for(;;){const r=await fn(retry);if(r==='ok')return;await gfCall();retry=true}}
 async function flow(from='lock'){cancelAll();cleanup();
   try{
-    if(from==='lock'||from==='again'){let nags;if(from==='again'){Shorts.i=0;Shorts.swipes=0;Shorts.open();nags=await (async()=>{await w(2500);return await hold(res=>{Noti.push('talk','자기♥','오빠 뭐해?',()=>res(['오빠 뭐해?']),{stay:1});return()=>{}})})();Shorts.stop()}
+    if(from==='lock'||from==='again'){let nags;if(from==='again'){Shorts.swipes=0;Shorts.open();nags=await (async()=>{await w(2500);return await hold(res=>{Noti.push('talk','자기♥','오빠 뭐해?',()=>res(['오빠 뭐해?']),{stay:1});return()=>{}})})();Shorts.stop()}
       else nags=await introShorts();
       await introChat(nags);await runPhase(phase1,false);from='p2'}
     else if(from==='p1'){await runPhase(phase1,true);from='p2'}

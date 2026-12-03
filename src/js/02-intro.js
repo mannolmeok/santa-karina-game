@@ -34,42 +34,42 @@ const SHORTS=[
   {id:'S4kqs1TN3R8',tt:'온 나라가 뒤집어진 산타걸 카리나 모음zip'}
 ];
 const SH_NUM=[['3천','48'],['1.2만','215'],['8.4천','97'],['5.1천','63'],['2.3만','402'],['9.7천','131']];
-/* The player is never covered: header above it, rail beside it, caption and comment bar below it (YouTube embed rules). */
-const Shorts={i:0,yt:null,swipes:0,bad:new Set(),
-  geo(){const W=scrW(),H=scrH(),sb=sbH();const top=sb+48;const below=118+3+68+cssPx('--sbot');const rail=68;
-    let h=H-top-below,wd=h*9/16;if(wd>W-rail){wd=W-rail;h=wd*16/9}const left=Math.max(0,(W-rail-wd)/2);
-    Object.assign($('#sh-box').style,{top:top+'px',left:left+'px',width:wd+'px',height:h+'px'});
-    const pb=top+h;const r=$('#sh-rail');r.style.left=(left+wd)+'px';r.style.right='auto';r.style.bottom=(H-pb)+'px';
-    $('.sh-cap').style.top=pb+'px';$('.sh-prog').style.top=(pb+118)+'px'},
-  init(){onResize.push(()=>{if(CUR==='s-shorts')this.geo()});
-    const sc=$('#s-shorts');let y0=null,t0=0;
-    sc.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;y0=e.clientY;t0=performance.now()});
-    sc.addEventListener('pointerup',e=>{if(y0==null)return;const dy=e.clientY-y0;y0=null;if(Math.abs(dy)>40&&performance.now()-t0<900)this.next(dy<0?1:-1)});
-    let lw=0;sc.addEventListener('wheel',e=>{const n=performance.now();if(Math.abs(e.deltaY)>25&&n-lw>650){lw=n;this.next(e.deltaY>0?1:-1)}},{passive:true});
-    addEventListener('keydown',e=>{if(CUR!=='s-shorts')return;if(e.key==='ArrowDown'){e.preventDefault();this.next(1)}if(e.key==='ArrowUp'){e.preventDefault();this.next(-1)}});
+const SH_REP=8;
+/* Full-width player. Nothing covers it: the header sits above it, channel/title/buttons below it (YouTube embed rules).
+   Pages scroll natively with snap, so the next Short slides up under your finger like the real app. */
+const Shorts={k:0,yt:null,swipes:0,bad:new Set(),pg:null,feed:null,
+  get i(){return this.k%SHORTS.length},
+  build(){let h='';for(let k=0;k<SHORTS.length*SH_REP;k++){const n=k%SHORTS.length,v=SHORTS[n],[lk,cm]=SH_NUM[n%SH_NUM.length];
+      h+=`<div class="sh-pg" data-k="${k}"><div class="sh-box">${LOADER}${thumbImg(v.id,'class="th" loading="lazy"')}</div><div class="sh-prog"><i></i></div>
+        <div class="sh-cap"><div class="row"><span class="av"></span><span class="ch">${esc(v.ch||'')}</span><button class="sub">구독</button><span class="sp"></span>
+        <button class="act lk" aria-label="좋아요">${ic('heart')}<b>${lk}</b></button><button class="act" aria-label="댓글">${ic('comment2')}<b>${cm}</b></button><button class="act" aria-label="공유">${ic('sharear')}</button></div>
+        <div class="tt">${esc(v.tt)}</div></div></div>`}
+    $('#sh-feed').innerHTML=h},
+  init(){const F=$('#sh-feed');this.feed=snapFeed(F,(k,d)=>{this.k=k;if(!this.auto){this.swipes++;SFX.swoosh()}this.auto=false;this.load()});
+    onResize.push(()=>{if(CUR==='s-shorts')this.feed.sync()});
+    addEventListener('keydown',e=>{if(CUR!=='s-shorts')return;if(e.key==='ArrowDown'){e.preventDefault();this.feed.to(this.k+1)}if(e.key==='ArrowUp'){e.preventDefault();this.feed.to(Math.max(0,this.k-1))}});
+    F.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SFX.tap();
+      if(b.classList.contains('sub')){const on=b.classList.toggle('on');b.textContent=on?'구독중':'구독'}else if(b.classList.contains('lk'))b.classList.toggle('liked')});
     $('#sh-snd').onclick=()=>{ac();SOUND.want=!this.soundOn;this.setSnd(SOUND.want);if(this.yt){if(SOUND.want)this.yt.trySound();else this.yt.mute()}};
-    loopOn('shprog',()=>{if(CUR!=='s-shorts')return;const y=this.yt;const p=y&&y.dur&&y.t!=null?clamp(y.t/y.dur,0,1):0;$('#sh-pbar').style.width=(p*100)+'%'})},
+    loopOn('shprog',()=>{if(CUR!=='s-shorts'||!this.pg)return;const y=this.yt;const p=y&&y.dur&&y.t!=null?clamp(y.t/y.dur,0,1):0;this.pg.querySelector('.sh-prog i').style.width=(p*100)+'%'})},
   setSnd(on){this.soundOn=on;const b=$('#sh-snd');b.innerHTML=ic(on?'vol':'volx');b.setAttribute('aria-label',on?'소리 끄기':'소리 켜기')},
-  cap(v,m){$('#sh-tt').textContent=(m&&m.title)||v.tt;$('#sh-ch').textContent=(m&&m.ch)||v.ch||''},
-  load(){const v=SHORTS[this.i];if(this.yt){this.yt.destroy();this.yt=null}
-    const box=$('#sh-box');box.innerHTML=LOADER;$('#sh-pbar').style.width='0';
-    this.cap(v);const nx=SHORTS[(this.i+1)%SHORTS.length];$('#sh-pill').textContent='▶ '+nx.tt;
-    const [lk,cm]=SH_NUM[this.i%SH_NUM.length];$('#sh-likes').textContent=lk;$('#sh-cmts').textContent=cm;
-    const me=this.i;ytMeta(v.id).then(m=>{if(m&&me===this.i)this.cap(v,m)});
-    if(this.bad.has(v.id))return;
-    this.yt=new YTP(box,{id:v.id,sound:true,title:'YouTube Shorts: '+v.tt,onNoSound:()=>this.setSnd(false),onReady:()=>this.setSnd(SOUND.want),
-      onFail:()=>{this.bad.add(v.id);if(me===this.i&&CUR==='s-shorts'&&this.bad.size<SHORTS.length)this.next(1,true)}})},
-  open(){show('s-shorts');this.geo();this.setSnd(SOUND.want);this.load()},
-  next(d,auto){const n=(this.i+d+SHORTS.length)%SHORTS.length;this.i=n;if(!auto){this.swipes++;SFX.swoosh()}
-    const b=$('#sh-box');b.animate([{transform:`translateY(${d>0?60:-60}px)`,opacity:.3},{transform:'none',opacity:1}],{duration:240,easing:'cubic-bezier(.2,.8,.3,1)'});this.load()},
-  stop(){if(this.yt){this.yt.destroy();this.yt=null}$('#sh-box').innerHTML=LOADER}
+  cap(id,m){$$('#sh-feed .sh-pg').forEach(pg=>{if(SHORTS[pg.dataset.k%SHORTS.length].id!==id)return;if(m.title)pg.querySelector('.tt').textContent=m.title;if(m.ch)pg.querySelector('.ch').textContent=m.ch})},
+  load(){if(this.yt){this.yt.destroy();this.yt=null}
+    const v=SHORTS[this.i];this.pg=$(`#sh-feed .sh-pg[data-k="${this.k}"]`);if(!this.pg)return;this.pg.querySelector('.sh-prog i').style.width='0';
+    [v,SHORTS[(this.i+1)%SHORTS.length]].forEach(x=>ytMeta(x.id).then(m=>{if(m)this.cap(x.id,m)}));
+    const me=this.k,skip=()=>{if(me===this.k&&CUR==='s-shorts'&&this.bad.size<SHORTS.length){this.auto=true;this.feed.to(this.k+1)}};
+    if(this.bad.has(v.id)){setTimeout(skip,400);return}
+    this.yt=new YTP(this.pg.querySelector('.sh-box'),{id:v.id,sound:true,title:'YouTube Shorts: '+v.tt,onNoSound:()=>this.setSnd(false),onReady:()=>this.setSnd(SOUND.want),
+      onFail:()=>{this.bad.add(v.id);skip()}})},
+  open(){show('s-shorts');this.build();this.feed.set(0);this.k=0;this.setSnd(SOUND.want);this.load()},
+  stop(){if(this.yt){this.yt.destroy();this.yt=null}}
 };
 
 /* lock screen → shorts → girlfriend pings until you open her chat. Returns the nags she sent. */
 async function introShorts(){
   show('s-lock');Lock.notis([{app:'tube',title:'너튜브',body:'추천 Shorts · 산타걸로 변신한 카리나 레전드',when:'3분 전',onTap:()=>Lock.tapOpen&&Lock.tapOpen()}]);
   await Lock.waitOpen();
-  Shorts.i=0;Shorts.swipes=0;Shorts.open();
+  Shorts.swipes=0;Shorts.open();
   const sent=[];let tapped=false;
   const opened=hold(res=>{
     const tap=()=>{tapped=true;res()};

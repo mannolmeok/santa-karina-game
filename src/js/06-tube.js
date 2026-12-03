@@ -1,15 +1,15 @@
 /* ================= Phase 3: 너튜브 watch history ================= */
 const NT_K=[['산타 카리나 직캠 4K 세로캠','직캠맛집 · 조회수 120만회'],['카리나 산타 의상 팬미팅 풀버전','덕질기록 · 조회수 88만회'],['산타걸 카리나 엔딩 요정 모음','엔딩요정 · 조회수 64만회'],['산타 카리나 0.5배속 슬로우','슬로우캠 · 조회수 31만회'],
   ['산타 카리나 10시간 반복','무한반복러 · 조회수 9.8만회'],['[직캠] 산타 카리나 정면 고화질','정면캠 · 조회수 210만회'],['산타 카리나 보고 우는 팬 리액션','리액션왕 · 조회수 47만회'],['산타 카리나 모먼트 모음.zip','모음집 · 조회수 152만회']];
-const NT_O=[['dog','강아지가 산책 가자고 조르는 영상','멍멍TV · 조회수 34만회'],['car','첫 차 셀프 세차 브이로그','세차하는남자 · 조회수 5.1만회'],['soccer','조기축구 결승골 모음','일요FC · 조회수 2.3만회'],
-  ['game','보스전 노데스 공략','겜고수 · 조회수 18만회'],['food','자취생 김치찌개 레시피','혼밥셰프 · 조회수 76만회'],['cat','고양이 츄르 먹방 ASMR','냥냥 · 조회수 41만회']];
+const NT_O=OTHER.map(o=>[o,0]).concat([['dog',1]]);
 const Tube={rows:[],y:0,max:0,
-  build(){const ks=NT_K.map((t,i)=>({k:1,i,t:t[0],m:t[1]}));const os=shuffle(NT_O).map(([o,t,m])=>({o,t,m}));
+  build(){const ks=NT_K.map((t,i)=>({k:1,i,id:K_IDS[(i+3)%K_IDS.length],t:t[0],m:t[1]}));
+    const os=shuffle(NT_O).map(([o,n])=>{const [id,tt]=othV(o,n);return{o,id,t:tt,m:`조회수 ${randi(2,90)}만회`}});
     const order=[ks[0],os[0],ks[1],ks[2],os[1],ks[3],ks[4],os[2],ks[5],os[3],ks[6],os[4],ks[7],os[5]];this.rows=order;
     const L=$('#nt-list');let h='<div class="nt-day">오늘</div>';
     order.forEach((r,n)=>{if(n===8)h+='<div class="nt-day">어제</div>';
-      const th=r.k?thumbImg(K_IDS[(r.i+3)%K_IDS.length],'class="yt"'):r.o==='cat'?`<span class="catth"><img src="${A('ob_cat')}" alt=""></span>`:`<img src="${A('th_'+r.o)}" style="object-position:50% 40%" alt="">`;
-      h+=`<div class="nt-row" data-n="${n}"><div class="nt-bg">${ic('trash')}삭제</div><div class="nt-fg"><div class="nt-th">${th}<span class="dur">${r.k?pick(['0:32','0:59','10:00:00','3:12','0:45']):pick(['8:21','12:04','4:37','15:50'])}</span></div><div class="nt-mt"><b>${esc(r.t)}</b><small>${esc(r.m)}</small></div><button class="nt-more" aria-label="작업 메뉴">${ic('more')}</button></div></div>`});
+      h+=`<div class="nt-row" data-n="${n}"><div class="nt-bg">${ic('trash')}삭제</div><div class="nt-fg"><div class="nt-th">${thumbImg(r.id,'class="yt"')}<span class="dur">${pick(['0:32','0:59','0:45','0:21','0:38','0:27'])}</span></div><div class="nt-mt"><b>${esc(r.t)}</b><small>${esc(r.m)}</small></div><button class="nt-more" aria-label="작업 메뉴">${ic('more')}</button></div></div>`;
+      ytMeta(r.id).then(m=>{if(!m)return;const el=$(`#nt-list .nt-row[data-n="${n}"]`);if(!el)return;if(m.title){r.t=m.title;el.querySelector('.nt-mt b').textContent=m.title}if(m.ch&&!r.k)el.querySelector('.nt-mt small').textContent=`${m.ch} · ${r.m}`})});
     L.innerHTML=h;this.y=0;L.style.transform='translateY(0)';this.measure()},
   measure(){this.max=Math.max(0,$('#nt-list').offsetHeight-$('#nt-scroll').clientHeight+24)},
   scrollTo(y){this.y=clamp(y,-this.max,0);$('#nt-list').style.transform=`translateY(${this.y}px)`},

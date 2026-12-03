@@ -1,14 +1,15 @@
 /* ================= 꺄톡 chat engine ================= */
-const Chat={lastWho:null,lastMeta:null,
-  reset(){const L=$('#k-list');L.innerHTML='';this.lastWho=null;this.lastMeta=null;const d=document.createElement('div');d.className='k-date';d.textContent=krDate();L.appendChild(d)},
+const Chat={lastWho:null,lastMeta:null,nm:'자기♥',
+  reset(){const L=$('#k-list');L.innerHTML='';L.classList.toggle('pf2',false);this.rename('자기♥');this.lastWho=null;this.lastMeta=null;const d=document.createElement('div');d.className='k-date';d.textContent=krDate();L.appendChild(d)},
   push(el,dur=300){const L=$('#k-list');L.appendChild(el);if(dur){const h=el.offsetHeight+5;L.getAnimations().forEach(a=>a.finish());
     L.animate([{transform:`translateY(${h}px)`},{transform:'translateY(0)'}],{duration:dur,easing:'cubic-bezier(.2,.8,.3,1)'})}
     while(L.children.length>60)L.firstElementChild.remove()},
   row(who,inner,when){const r=document.createElement('div');r.className='k-row '+who;const same=this.lastWho===who;const tm=when||krTime();
-    if(who==='gf'){r.innerHTML=`<div class="k-av ${same?'blank':''}" style="background-image:url(${gfAvatar()})"></div><div class="k-col">${same?'':'<div class="k-name">자기♥</div>'}<div class="k-line">${inner}<div class="k-meta"><span class="tm">${tm}</span></div></div></div>`}
+    if(who==='gf'){r.innerHTML=`<div class="k-av ${same?'blank':''}" style="background-image:url(${gfAvatar()})"></div><div class="k-col">${same?'':`<div class="k-name">${esc(this.nm)}</div>`}<div class="k-line">${inner}<div class="k-meta"><span class="tm">${tm}</span></div></div></div>`}
     else{r.innerHTML=`<div class="k-col"><div class="k-line">${inner}<div class="k-meta"><b class="rd">1</b><span class="tm">${tm}</span></div></div></div>`}
     if(same&&this.lastMeta&&this.lastMeta.dataset.tm===tm){const t=this.lastMeta.querySelector('.tm');if(t)t.remove()}
     this.lastMeta=r.querySelector('.k-meta');this.lastMeta.dataset.tm=tm;this.lastWho=who;return r},
+  rename(n){this.nm=n;$$('#k-list .k-name').forEach(x=>x.textContent=n);const h=$('#s-chat .k-head .nm b');if(h)h.textContent=n},
   bub(text){const b=document.createElement('div');b.className='bub';b.textContent=text;return b.outerHTML},
   gf(text,o={}){const r=this.row('gf',this.bub(text),o.when);this.push(r,o.dur==null?300:o.dur);if(!o.silent)SFX.pop();return r},
   gfHTML(html,o={}){const r=this.row('gf',html,o.when);this.push(r,o.dur==null?340:o.dur);if(!o.silent)SFX.pop();return r},

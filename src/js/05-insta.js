@@ -34,59 +34,56 @@ const IDM={lastWho:null,
 };
 
 /* ================= explore grid ================= */
-/* Karina tiles/reels: YouTube's own thumbnails of real Santa-Karina Shorts (loaded from YouTube, never copied) */
+/* Every tile and reel is a real YouTube Short: YouTube's own thumbnail (loaded from YouTube, never copied)
+   and the official embed when you open it. Titles/channels come from YouTube when reachable. */
 const kId=v=>K_IDS[v%K_IDS.length];
-const OTHER=['dog','car','soccer','game','food'];
-const OTH_TT={dog:['멍멍이 산책 브이로그','@daily_mung'],car:['첫 차 세차 ASMR','@car_wash_kim'],soccer:['조기축구 결승골 ⚽','@sunday_fc'],game:['보스전 노데스 클리어','@game_gosu'],food:['자취생 김치찌개 레시피','@honbap_chef'],cat:['고양이 츄르 먹방','@nyang_nyang']};
-function tileHTML(t,i){const tall=[2,9].includes(i%10);
-  if(t.k)return `<button class="ex-t yt ${tall?'tall':''}" data-i="${i}">${thumbImg(kId(t.v))}<span class="rl">${ic('reels')}</span></button>`;
-  return `<button class="ex-t ${tall?'tall':''}" data-i="${i}"><img src="${A('th_'+t.o)}" alt=""><span class="rl">${ic('reels')}</span></button>`}
+const K_TT=Object.fromEntries(SHORTS.map(v=>[v.id,v.tt]));
+const OTH_V={dog:[['4V1F_tQDzsw','🥰 Cutest Puppy Ever! 🐶❤️'],['qYyQH44igPQ','This Puppy Is Too Cute! 😍🐶'],['xqod6Yic5pQ','Cute dog']],
+  car:[['ZYTZUISsDIU','Satisfying Muddy Car Pressure Washing'],['Lv5jvPDABfQ','Satisfying Car Detail']],
+  soccer:[['hcmI1HH4hHY','⚽ 100% Skill, 0% Luck 🔥⚽'],['6cXWExdasjI','INSANE Football Skills 🤯🔥']],
+  game:[['nIwcAl6aTK4','Minecraft gameplay 😈'],['pfvALzLd5yw','Cinematic interaction in Minecraft']],
+  food:[['Pp3ibE-XCMI','Instant Ramen Lifehack from a Chef'],['Smr6JxCt93E','RAMEN in a COFFEE Maker?!']]};
+const OTHER=Object.keys(OTH_V);
+const othV=(o,n=0)=>OTH_V[o][n%OTH_V[o].length];
+const views=()=>`${randi(8,260)}.${randi(0,9)}만`;
+function tileHTML(t,i){const id=t.k?kId(t.v):othV(t.o,t.n)[0];
+  return `<button class="ex-t" data-i="${i}">${thumbImg(id,'loading="lazy"')}<span class="vw">${ic('eye')}${views()}</span></button>`}
+const EX_N=18;
 const Explore={tiles:[],
-  render(tiles){this.tiles=tiles;$('#ex-grid').innerHTML=tiles.map(tileHTML).join('')},
-  initial(){const t=[];for(let i=0;i<15;i++)t.push([4,11].includes(i)?{o:OTHER[i%5]}:{k:1,v:i});this.render(t)},
-  result(kLeft){const others=shuffle([...OTHER,...OTHER,'dog','car','soccer']);const t=[];const kPos=shuffle([...Array(15).keys()]).slice(0,kLeft);
-    for(let i=0;i<15;i++)t.push(kPos.includes(i)?{k:1,v:i}:{o:others[i%others.length]});this.render(t)}
+  render(tiles){this.tiles=tiles;const g=$('#ex-grid');g.innerHTML=tiles.map(tileHTML).join('');g.scrollTop=0},
+  initial(){const t=[];let n=0;for(let i=0;i<EX_N;i++)t.push([4,11,15].includes(i)?{o:OTHER[n%OTHER.length],n:n++}:{k:1,v:i});this.render(t)},
+  result(kLeft){const t=[];const kPos=shuffle([...Array(EX_N).keys()]).slice(0,kLeft);let n=0;
+    for(let i=0;i<EX_N;i++)t.push(kPos.includes(i)?{k:1,v:i}:{o:OTHER[n%OTHER.length],n:Math.floor(n++/OTHER.length)});this.render(t)}
 };
 
 /* ================= reels ================= */
-const Reels={deck:[],i:0,yt:null,restT:null,busy:false,st:null,
-  build(deck){this.deck=deck;const T=$('#rl-track');T.innerHTML='';T.style.transform='translateY(0)';
-    deck.forEach((r,k)=>{const el=document.createElement('div');el.className='rl';el.style.top=(k*100)+'%';r.el=el;
-      const art=r.k?`${LOADER}${thumbImg(kId(r.v),'class="full yt"')}`:`<img class="full" src="${A('th_'+r.o)}" alt=""><img class="spr bob" src="${A('ob_'+(r.o==='food'?'snowman':r.o==='soccer'?'dog':r.o==='game'?'penguin':r.o))}" alt="" style="left:50%;bottom:22%;width:46%;margin-left:-23%">`;
-      const [tt,who]=r.k?[pick(['산타 카리나 직캠 🎅','산타걸 레전드 #카리나','이 영상 무한반복 중 🎄','팬미팅 산타 의상 ❤️']),pick(['@fancam_lover','@santa_fan_','@merry_cam','@xmas_stage'])]:OTH_TT[r.o];
-      el.innerHTML=`<div class="art">${art}</div><div class="rl-embed"></div><div class="gone">이런 릴스가 더 적게 표시됩니다</div>
-        <div class="rl-rail"><button class="lk" aria-label="좋아요">${ic('heart')}<span>${randi(2,98)}.${randi(1,9)}만</span></button><button aria-label="댓글">${ic('comment')}<span>${randi(120,980)}</span></button><button aria-label="공유">${ic('send')}<span>${randi(1,9)}천</span></button><button class="mo" aria-label="옵션 더 보기">${ic('moreh')}</button></div>
-        <div class="rl-cap"><div class="who"><span class="av" style="background:${r.k?'#c9364f':'#3b7ddd'}"></span>${esc(who)}<button class="fol">팔로우</button></div><p>${esc(tt)}</p></div>`;
-      if(!r.k)el.querySelector('.rl-embed').remove();
-      T.appendChild(el)});
-    this.i=0},
-  go(d){const n=clamp(this.i+d,0,this.deck.length-1);if(n===this.i){if(d>0&&this.onEnd)this.onEnd();return}this.unembed();this.i=n;SFX.swoosh();
-    $('#rl-track').animate([{transform:`translateY(${-(n-d)*100}%)`},{transform:`translateY(${-n*100}%)`}],{duration:300,easing:'cubic-bezier(.2,.8,.3,1)',fill:'forwards'});
-    $('#rl-track').style.transform=`translateY(${-n*100}%)`;this.rest()},
-  jump(n){this.unembed();this.i=n;const T=$('#rl-track');T.getAnimations().forEach(a=>a.cancel());T.style.transform=`translateY(${-n*100}%)`;this.rest()},
-  /* only the reel you stop on gets the real (muted) official embed, in a box clear of the rail and caption */
-  rest(){clearTimeout(this.restT);const r=this.deck[this.i];if(!r||!r.k||r.hidden)return;const me=this.i;
-    this.restT=setTimeout(()=>{if(me!==this.i||CUR!=='s-reels'||r.hidden)return;const box=r.el.querySelector('.rl-embed');if(!box)return;
-      this.yt=new YTP(box,{id:kId(r.v),sound:false,title:'YouTube Shorts',timeout:7000,onFail:()=>{this.yt=null}})},1500)},
-  unembed(){clearTimeout(this.restT);if(this.yt){this.yt.destroy();this.yt=null}},
-  like(fromRail){const r=this.deck[this.i];if(!r||r.hidden)return;const b=r.el.querySelector('.lk');
-    if(r.liked&&fromRail){r.liked=false;b.classList.remove('liked');return}
-    const h=document.createElement('div');h.className='burst';h.innerHTML=ic('heart');h.querySelector('svg').setAttribute('fill','currentColor');r.el.appendChild(h);setTimeout(()=>h.remove(),850);
-    if(r.liked)return;r.liked=true;b.classList.add('liked');SFX.like();vib(15);this.onAct&&this.onAct('like',r)},
+/* Like the real viewer: pages follow your finger, and the reel you land on plays right away (official embed,
+   with sound like the Shorts feed). Header above the player, buttons beside it, caption and comment bar below it. */
+const Reels={deck:[],k:0,yt:null,feed:null,
+  build(deck){this.deck=deck;const T=$('#rl-track');
+    T.innerHTML=deck.map((r,n)=>`<div class="rl" data-n="${n}"><div class="rl-box">${LOADER}${thumbImg(r.id,'class="th" loading="lazy"')}</div><div class="gone">이런 릴스가 더 적게 표시됩니다</div>
+      <div class="rl-rail"><button class="lk" aria-label="좋아요">${ic('heart')}<span>${r.k?randi(3,40):randi(1,9)}.${randi(1,9)}만</span></button><button aria-label="댓글">${ic('comment')}<span>${randi(80,990)}</span></button><button aria-label="리포스트">${ic('repost')}<span>${randi(1,9)},${randi(100,999)}</span></button><button aria-label="공유">${ic('igsend')}<span>${randi(1,30)}.${randi(1,9)}만</span></button><button aria-label="저장">${ic('bookmark')}</button><button class="mo" aria-label="옵션 더 보기">${ic('more2')}</button></div>
+      <div class="rl-cap"><div class="who"><span class="av"></span><b class="nm"></b><button class="fol">팔로우</button></div><p class="tt">${esc(r.tt)}</p></div></div>`).join('');
+    deck.forEach((r,n)=>{r.el=T.children[n];ytMeta(r.id).then(m=>{if(!m||!r.el)return;if(m.title)r.el.querySelector('.tt').textContent=m.title;if(m.ch)r.el.querySelector('.nm').textContent=m.ch.replace(/^@/,'')})});
+    this.k=0;this.feed.set(0)},
+  jump(n){this.feed.set(n);this.k=n;this.play()},
+  play(){this.unembed();const r=this.deck[this.k];$('#rl-pbar').style.width='0';if(!r||r.hidden||CUR!=='s-reels')return;bgmStop();
+    this.yt=new YTP(r.el.querySelector('.rl-box'),{id:r.id,sound:true,title:'YouTube Shorts',timeout:8000,onFail:()=>{this.yt=null}})},
+  unembed(){if(this.yt){this.yt.destroy();this.yt=null}},
+  like(){const r=this.deck[this.k];if(!r||r.hidden)return;const b=r.el.querySelector('.lk');
+    if(r.liked){r.liked=false;b.classList.remove('liked');return}
+    r.liked=true;b.classList.add('liked');b.querySelector('svg').animate([{transform:'scale(1)'},{transform:'scale(1.3)'},{transform:'scale(1)'}],{duration:300});SFX.like();vib(15);this.onAct&&this.onAct('like',r)},
   sheet(on){const s=$('#rl-sheet');if(on){s.classList.add('on');requestAnimationFrame(()=>s.classList.add('open'))}else{s.classList.remove('open');setTimeout(()=>s.classList.remove('on'),260)}},
   hide(r){r.hidden=true;this.unembed();r.el.classList.add('hidden')},
-  init(){const sc=$('#s-reels');let y0=null,x0=0,t0=0,lastTap=0,moved=false;
-    sc.addEventListener('pointerdown',e=>{if(e.target.closest('button,#rl-sheet'))return;y0=e.clientY;x0=e.clientX;t0=performance.now();moved=false});
-    sc.addEventListener('pointermove',e=>{if(y0!=null&&Math.abs(e.clientY-y0)>12)moved=true});
-    sc.addEventListener('pointerup',e=>{if(y0==null)return;const dy=e.clientY-y0;y0=null;
-      if(Math.abs(dy)>40&&performance.now()-t0<900){this.go(dy<0?1:-1);return}
-      if(!moved&&e.target.closest('.rl')){const n=performance.now();if(n-lastTap<330){this.like(false);lastTap=0}else lastTap=n}});
-    let lw=0;sc.addEventListener('wheel',e=>{if($('#rl-sheet').classList.contains('on'))return;const n=performance.now();if(Math.abs(e.deltaY)>25&&n-lw>500){lw=n;this.go(e.deltaY>0?1:-1)}},{passive:true});
-    addEventListener('keydown',e=>{if(CUR!=='s-reels'||$('#rl-sheet').classList.contains('on'))return;if(e.key==='ArrowDown'){e.preventDefault();this.go(1)}if(e.key==='ArrowUp'){e.preventDefault();this.go(-1)}});
-    $('#rl-track').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SFX.tap();if(b.classList.contains('lk'))this.like(true);else if(b.classList.contains('mo'))this.sheet(true)});
+  init(){const T=$('#rl-track');this.feed=snapFeed(T,k=>{this.k=k;this.play()});
+    onResize.push(()=>{if(CUR==='s-reels')this.feed.sync()});
+    addEventListener('keydown',e=>{if(CUR!=='s-reels'||$('#rl-sheet').classList.contains('on'))return;if(e.key==='ArrowDown'){e.preventDefault();this.feed.to(this.k+1)}if(e.key==='ArrowUp'){e.preventDefault();this.feed.to(Math.max(0,this.k-1))}});
+    loopOn('rlprog',()=>{if(CUR!=='s-reels')return;const y=this.yt;const p=y&&y.dur&&y.t!=null?clamp(y.t/y.dur,0,1):0;$('#rl-pbar').style.width=(p*100)+'%'});
+    T.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SFX.tap();
+      if(b.classList.contains('lk'))this.like();else if(b.classList.contains('mo'))this.sheet(true);else if(b.classList.contains('fol')){const on=b.classList.toggle('on');b.textContent=on?'팔로잉':'팔로우'}});
     $('#rl-sheet .dim').onclick=()=>this.sheet(false);
-    $$('#rl-sheet .it').forEach(b=>b.onclick=()=>{SFX.tap();const a=b.dataset.act;const r=this.deck[this.i];this.sheet(false);if(!r)return;
-      if(a==='no'){this.hide(r);igToast('앞으로 이런 릴스가 더 적게 표시됩니다');this.onAct&&this.onAct('no',r);setTimeout(()=>{if(this.deck[this.i]===r)this.go(1)},750)}
+    $$('#rl-sheet .it').forEach(b=>b.onclick=()=>{SFX.tap();const a=b.dataset.act;const r=this.deck[this.k];this.sheet(false);if(!r)return;
+      if(a==='no'){this.hide(r);igToast('앞으로 이런 릴스가 더 적게 표시됩니다');this.onAct&&this.onAct('no',r);setTimeout(()=>{if(this.deck[this.k]===r&&this.k<this.deck.length-1)this.feed.to(this.k+1)},750)}
       else if(a==='int'){r.int=true;igToast('앞으로 이런 릴스가 더 많이 표시됩니다');this.onAct&&this.onAct('int',r)}
       else if(a==='why')igToast('회원님이 최근 비슷한 릴스를 자주 시청했습니다',undefined,2400);
       else igToast('신고해 주셔서 감사합니다')});
@@ -108,16 +105,16 @@ async function phase2(retry){
   /* explore */
   Explore.initial();show('s-explore',true);bgmStart('phone');
   const S2={no:0,good:0,badLike:0,badInt:0,strikes:0};
-  const deck=[];let kv=0;const ks=Array.from({length:10},()=>({k:1+(kv%2),v:kv++}));const os=shuffle(['dog','car','soccer','game','food','cat']).map(o=>({o}));
+  const deck=[];let kv=0;const ks=Array.from({length:10},()=>({k:1,v:kv++}));const os=shuffle(OTHER.map(o=>({o,n:0})).concat([{o:'dog',n:1}]));
   const order=[ks.shift(),ks.shift(),os.shift(),ks.shift(),ks.shift(),os.shift(),ks.shift(),os.shift(),ks.shift(),ks.shift(),os.shift(),ks.shift(),os.shift(),ks.shift(),os.shift()];
-  order.forEach(r=>{if(r)deck.push(r)});Reels.build(deck);
+  order.forEach(r=>{if(!r)return;if(r.k){r.id=kId(r.v);r.tt=K_TT[r.id]||'산타 카리나 🎅'}else{const [id,tt]=othV(r.o,r.n);r.id=id;r.tt=tt}deck.push(r)});Reels.build(deck);
   let over=false,struck=null;const tok=RUN;
   Reels.onAct=(a,r)=>{if(r.k){if(a==='no')S2.no++;if(a==='int')S2.badInt++;if(a==='like'){S2.badLike++;S2.strikes++;
         const m=['방금 카리나 릴스 좋아요 눌렀지? 🙂','또 눌렀어?','진짜 너무하네'][Math.min(2,S2.strikes-1)];Noti.push('insta','jagi_heart',m,null);if(S2.strikes>=3)struck&&struck()}}
     else if(a==='like')S2.good++;else if(a==='no')S2.good=Math.max(0,S2.good-1)};
-  Reels.onBack=()=>{Reels.unembed();show('s-explore')};
-  Reels.onEnd=()=>{Reels.unembed();show('s-explore')};
-  $('#ex-grid').onclick=e=>{const t=e.target.closest('.ex-t');if(!t||over)return;SFX.tap();const isK=!!(Explore.tiles[+t.dataset.i]||{}).k;const st=+t.dataset.i%deck.length;let j=st;for(let q=0;q<deck.length;q++){const c=(st+q)%deck.length;if(!!deck[c].k===isK&&!deck[c].hidden){j=c;break}}
+  Reels.onBack=()=>{Reels.unembed();show('s-explore');bgmStart('phone')};
+  $('#ex-grid').onclick=e=>{const t=e.target.closest('.ex-t');if(!t||over)return;SFX.tap();const ti=Explore.tiles[+t.dataset.i]||{};const tid=ti.k?kId(ti.v):othV(ti.o,ti.n)[0];
+    let j=deck.findIndex(r=>r.id===tid&&!r.hidden);if(j<0){const st=+t.dataset.i%deck.length;j=st;for(let q=0;q<deck.length;q++){const c=(st+q)%deck.length;if(!!deck[c].k===!!ti.k&&!deck[c].hidden){j=c;break}}}
     show('s-reels',true);Reels.jump(j)};
   /* hidden timer; pressure only through her DM banners */
   const T0=performance.now(),LIMIT=42000;

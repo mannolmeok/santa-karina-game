@@ -1,53 +1,65 @@
-/* ================= Phase 1: "did you see the gorilla?" =================
-   The link video floats over the chat and keeps playing. Things sneak past behind and beside it
-   (never over it). She asks out of nowhere what went by. Answers via the keyboard suggestion bar. */
-const KINDS={
-  dog:{n:'강아지',u:'마리',img:'ob_dog',w:160,h:120,s:.78,wt:3},
-  cat:{n:'고양이',u:'마리',img:'ob_cat',w:152,h:120,s:.74,wt:1.4},
-  reindeer:{n:'루돌프',u:'마리',img:'ob_reindeer',w:172,h:160,s:.74,wt:1.5},
-  penguin:{n:'펭귄',u:'마리',img:'ob_penguin',w:112,h:152,s:.72,wt:1.2},
-  snowman:{n:'눈사람',u:'개',img:'ob_snowman',w:120,h:172,s:.7,wt:1.2},
-  car:{n:'자동차',u:'대',img:'ob_car',w:200,h:112,s:.78,wt:1.6},
-  gorilla:{n:'고릴라',u:'마리',img:'ob_gorilla',w:172,h:172,s:.95,wt:0}
-};
-const WORDS=['치킨','바나나','떡볶이','붕어빵','호떡','고구마','군고구마','김밥'];
+/* ================= Phase 1: "are you focused on me or on the video?" =================
+   The link video floats over the chat and keeps playing. She tests whether you are really reading her chat,
+   seven ways, in a new order every run (the gorilla always last). No counting, nothing over the player. */
 const hasJong=s=>{const c=s.charCodeAt(s.length-1)-0xAC00;return c>=0&&c<11172&&c%28!==0};
-const iEo=s=>s+(hasJong(s)?'이었어':'였어'), eunNeun=s=>s+(hasJong(s)?'은':'는');
-const nameOf=k=>k.startsWith('w:')?k.slice(2):KINDS[k].n;
+const iEo=s=>s+(hasJong(s)?'이었어':'였어');
+const raGo=s=>s+(hasJong(s)?'이라고':'라고');
 
-const Walk={live:new Set(),log:[],
-  reset(){this.stop();this.log=[]},
+/* the gorilla walks behind the player and across the chat: drawn with the phone's own emoji + a vector Santa hat */
+const KINDS={gorilla:{n:'고릴라',emoji:'🦍',w:104,h:118}};
+const HAT='<svg class="hat" viewBox="0 0 60 44" aria-hidden="true"><path d="M8 34 C14 14 30 2 50 8 C42 12 40 22 44 34 Z" fill="#e01e37"/><rect x="4" y="31" width="46" height="11" rx="5.5" fill="#fff"/><circle cx="51" cy="8" r="6" fill="#fff"/></svg>';
+const Walk={live:new Set(),
+  reset(){this.stop()},
   stop(){this.live.forEach(o=>{try{o.anim.cancel()}catch(e){}o.el.remove()});this.live.clear()},
-  count(k){return this.log.filter(e=>e.k===k).length},
-  last(){return this.log[this.log.length-1]},
-  spawn(kind,o={}){const L=$('#fl-layer');const W=scrW(),LH=L.clientHeight||300;
-    const el=document.createElement('div');el.className='walker';const inn=document.createElement('div');inn.className='in';el.appendChild(inn);
-    const dir=o.dir||(Math.random()<.5?1:-1);let wd,ht;
-    if(kind.startsWith('w:')){el.classList.add('word');inn.textContent=kind.slice(2);L.appendChild(el);wd=el.offsetWidth;ht=el.offsetHeight}
-    else{const K=KINDS[kind];const sc=K.s*clamp(W/390,.82,1.1);wd=K.w*sc;ht=K.h*sc;const im=new Image();im.src=A(K.img);im.alt='';im.className='px';
-      Object.assign(im.style,{width:wd+'px',height:ht+'px',transform:dir<0?'scaleX(-1)':'none'});inn.appendChild(im);L.appendChild(el)}
-    /* lane: sometimes the strip under the video, otherwise anywhere (so it slides behind the player) */
-    const lt=rectIn(L).y;let y;const pr=FL.on?FL.rect():null;const below=pr?pr.y+pr.h-lt+6:0;
-    if(pr&&LH-below>ht+8&&Math.random()<.55)y=rand(below,LH-ht-4);else y=rand(4,Math.max(6,LH-ht-4));
-    const x0=dir>0?-wd-12:W+12,x1=dir>0?W+12:-wd-12;const dur=o.dur||rand(3400,5200)*(W+wd)/(390+160);
+  spawn(kind,o={}){const L=$('#fl-layer');const W=scrW(),LH=L.clientHeight||300;const K=KINDS[kind];
+    const el=document.createElement('div');el.className='walker emo';const sc=clamp(W/390,.85,1.1),wd=K.w*sc,ht=K.h*sc;
+    el.innerHTML=`<div class="in" style="width:${wd}px;height:${ht}px;font-size:${Math.round(84*sc)}px">${HAT}<span>${K.emoji}</span></div>`;L.appendChild(el);
+    const dir=o.dir||-1;const lt=rectIn(L).y;const pr=FL.on?FL.rect():null;
+    /* lane at the player's height, so it disappears behind the video and comes out into the chat */
+    let y=pr?clamp(pr.y-lt+pr.h*.45,8,LH-ht-8):rand(8,Math.max(10,LH-ht-8));
+    const x0=dir>0?-wd-12:W+12,x1=dir>0?W+12:-wd-12;const dur=o.dur||5200*(W+wd)/(390+110);
+    if(dir>0)el.querySelector('.in').style.transform='scaleX(-1)';
     const anim=el.animate([{transform:`translate(${x0}px,${y}px)`},{transform:`translate(${x1}px,${y}px)`}],{duration:dur,easing:'linear',fill:'forwards'});
-    const rec={el,anim,k:kind};this.live.add(rec);
-    return new Promise(res=>{const end=ok=>{if(!this.live.has(rec))return res();this.live.delete(rec);el.remove();if(ok)this.log.push({k:kind,t:performance.now()});res()};
-      anim.onfinish=()=>end(true);anim.oncancel=()=>end(false)})}
+    const rec={el,anim};this.live.add(rec);
+    return new Promise(res=>{const end=()=>{if(!this.live.has(rec))return res();this.live.delete(rec);el.remove();res()};anim.onfinish=end;anim.oncancel=end})}
 };
 
 const CHIT=[
   {g:'아 배고파',r:['나도','뭐 먹을래?','ㅋㅋㅋ']},
   {g:'크리스마스 때 뭐 할까',r:['너 하고 싶은 거','케이크 먹자','글쎄']},
   {g:'오늘 팀장님이 또 야근하래',r:['헐','고생했어','ㅠㅠ']},
-  {g:'나 오늘 앞머리 잘랐는데 티 나?',r:['당연하지','예뻐','사진 보내봐']},
   {g:'아 맞다 엄마가 김장 김치 가져가래',r:['오 좋아','감사하다고 전해줘','ㅇㅇ']},
   {g:'주말에 영화 볼래?',r:['좋아','뭐 볼까','ㅇㅇ']},
   {g:'붕어빵 먹고 싶다',r:['사갈까?','팥? 슈크림?','ㅋㅋㅋ']},
-  {g:'근데 오늘 진짜 춥다',r:['따뜻하게 입어','ㅇㅇ 춥네','ㅠㅠ']}
+  {g:'근데 오늘 진짜 춥다',r:['따뜻하게 입어','ㅇㅇ 춥네','ㅠㅠ']},
+  {g:'나 요즘 살찐 것 같아',r:['전혀','그대로야','귀여워']},
+  {g:'오빠 오늘 뭐 먹었어?',r:['라면','아직 안 먹었어','편의점']}
 ];
 const RIGHT=['ㅇㅋ 맞아','오 집중했네','통과','흠 맞네','ㅇㅇ 맞음'];
-function wpick(ex){const ks=Object.keys(KINDS).filter(k=>KINDS[k].wt>0&&!ex.includes(k));let s=ks.reduce((a,k)=>a+KINDS[k].wt,0),r=Math.random()*s;for(const k of ks){r-=KINDS[k].wt;if(r<=0)return k}return ks[0]}
+
+/* 1. a message she deletes 2 seconds later */
+const DEL=[{t:'나 사실 아까 오빠 집 앞이었어',a:'집 앞이었다고'},{t:'오빠 생일선물 벌써 샀다 ㅎㅎ',a:'선물 샀다고'},
+  {t:'나 오늘 머리 엄청 짧게 잘랐어',a:'머리 잘랐다고'},{t:'나 어제 오빠 폰 비번 알아냈어',a:'폰 비번 안다고'},{t:'나 다음 주에 회사 그만둘 수도',a:'회사 그만둔다고'}];
+/* 2. something she says in passing, asked again later */
+const RECALL=[
+  {say:'아 맞다 나 오늘 점심 {x} 먹었어',q:'아까 나 점심 뭐 먹었다고 했지?',pool:['마라탕','김치찌개','쌀국수','돈까스','짜장면','초밥'],r:['맛있었어?','오 좋다','ㅋㅋ']},
+  {say:'나 내일 {x}랑 약속 있어',q:'아까 나 내일 누구랑 약속 있다고 했지?',pool:['지민이','수진이','엄마','회사 동기들','대학 친구들'],r:['ㅇㅋ','재밌게 놀아','몇 시에?']},
+  {say:'나 오늘 {x} 퇴근이야',q:'나 오늘 몇 시 퇴근이라고 했지?',pool:['6시','7시','8시','9시'],r:['고생했어','ㅠㅠ','데리러 갈까?']}];
+/* 5. a photo she sends: a scarf drawn in vector, colour asked later */
+const SCARF=[{n:'빨간색',c:'#d62839'},{n:'초록색',c:'#2a8c55'},{n:'남색',c:'#26375e'},{n:'베이지',c:'#d9c2a0'},{n:'분홍색',c:'#f19bb8'},{n:'노란색',c:'#f0c43c'}];
+function scarfPhoto(c){return `<div class="k-photo"><svg viewBox="0 0 200 240" width="100%" height="100%" aria-hidden="true">
+<defs><linearGradient id="bgw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe6da"/><stop offset="1" stop-color="#d8cbb8"/></linearGradient>
+<linearGradient id="sh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient></defs>
+<rect width="200" height="240" fill="url(#bgw)"/><path d="M0 170 L200 150 L200 240 L0 240 Z" fill="#cbbba5" opacity=".5"/>
+<g transform="rotate(-8 100 120)"><rect x="58" y="22" width="84" height="170" rx="14" fill="${c}"/><rect x="58" y="22" width="84" height="170" rx="14" fill="url(#sh)"/>
+${[0,1,2,3,4,5,6,7,8,9,10].map(i=>`<line x1="${66+i*7}" y1="30" x2="${66+i*7}" y2="184" stroke="#000" stroke-opacity=".07" stroke-width="2"/>`).join('')}
+<rect x="58" y="70" width="84" height="10" fill="#fff" opacity=".28"/><rect x="58" y="134" width="84" height="10" fill="#fff" opacity=".28"/>
+${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${62+i*10.5}" y="190" width="5" height="22" rx="2.5" fill="${c}"/>`).join('')}</g></svg></div>`}
+/* 6. an odd word slipped into a normal sentence: only someone reading it reacts */
+const ODD=[{t:'오늘 퇴근하고 고릴라 먹으러 갈래?',ok:'고릴라를 왜 먹어 ㅋㅋ',rev:'고릴라 먹자는데 좋다고?'},{t:'주말에 펭귄이랑 영화 보러 가자',ok:'펭귄이랑? ㅋㅋㅋ',rev:'펭귄이랑 영화 보자는데 그냥 좋대'},
+  {t:'나 오늘 지하철에서 루돌프 봤어',ok:'루돌프? ㅋㅋ 뭐야',rev:'지하철에서 루돌프 봤다는데 반응이 그게 다야?'},{t:'저녁에 눈사람 시켜 먹을까?',ok:'눈사람을 시켜? ㅋㅋㅋ',rev:'눈사람 시켜 먹자는데 좋다고?'}];
+/* 4. reply within 3 seconds */
+const FAST=[{q:'3초 안에 ㅋ 보내',a:'ㅋ',d:['ㅎ','?']},{q:'3초 안에 사랑해 보내',a:'사랑해',d:['ㅋㅋ','?']},{q:'지금 바로 하트 보내',a:'❤️',d:['👍','ㅇㅇ']}];
 
 async function phase1(retry){
   Walk.reset();FL.close();
@@ -58,47 +70,49 @@ async function phase1(retry){
   Chat.gf('틀었지?');await w(1300);
   await Chat.say(['이제 나랑 카톡해','영상 말고 나한테 집중 ㅋㅋ']);
   KB.show(true);KB.idle(['ㅇㅋ','ㅋㅋㅋ','알겠어']);await w(900);
+  const tok=RUN;let ci=randi(0,CHIT.length-1);
 
-  const trickK=pick(['penguin','snowman','cat']);const ex=[trickK];
-  const words=shuffle(WORDS);let chitI=randi(0,CHIT.length-1),chitPending=false;
-  const chit=()=>{const c=CHIT[chitI++%CHIT.length];Chat.gf(c.g);chitPending=true;KB.idle(c.r,()=>{chitPending=false;if(Math.random()<.5)setTimeout(()=>{if(RUN===tok)Chat.gf(pick(['ㅋㅋ','ㅇㅋ','그치?','ㅎㅎ']))},900)});
-    const me=chitI;setTimeout(()=>{if(RUN===tok&&chitPending&&chitI===me&&!asking){Chat.gf(pick(['읽씹?','왜 답 안 해','오빠?']))}},7500)};
-  const tok=RUN;let asking=false;
-  const seg=async(force,o={})=>{const ps=[];for(let k=0;k<force.length;k++){const kind=force[k]||wpick(ex);
-      if(o.chitAt===k)chit();
-      const p=Walk.spawn(kind);ps.push(p);
-      if(k<force.length-1){if(Math.random()<.35)await w(rand(800,1500));else{await p;await w(rand(350,1100))}}}
-    await Promise.all(ps);await w(o.after||rand(500,1100))};
+  /* small talk between tests: she says something, harmless replies on the suggestion bar */
+  const chit=async()=>{const c=CHIT[ci++%CHIT.length];Chat.readAll();Chat.gf(c.g);
+    KB.idle(c.r,()=>{if(Math.random()<.45)setTimeout(()=>{if(RUN===tok)Chat.gf(pick(['ㅋㅋ','ㅇㅋ','그치?','ㅎㅎ']))},800)});await w(rand(2600,3600))};
+  /* she asks; answer on the suggestion bar before time runs out */
+  const ask=async(text,opts,ans,ms=9000)=>{if(window.__G)__G.ans=ans;Chat.readAll();await w(rand(250,600));if(text)Chat.gf(text);const r=await KB.ask(opts,ms);return{ok:!!r&&r.text===ans,r}};
+  const others=(pool,x,n=2)=>shuffle(pool.filter(y=>y!==x)).slice(0,n);
 
-  const plan=[
-    {t:'last',force:['dog',0,0]},
-    {t:'count',k:'dog',force:[0,'car','dog',0],chitAt:1},
-    ...shuffle([{t:'trick',force:[0,0,0],chitAt:0},{t:'word',force:[0,'car','w:'+words[0]],chitAt:1}]),
-    {t:'gorilla',force:[0,0,'gorilla'],chitAt:2,after:700},
-    {t:'count',k:'car',force:['dog',0,'car',0],chitAt:2}
-  ];
-  if(Math.random()<.5)[plan[3],plan[4]]=[plan[4],plan[3]];
+  const TESTS={
+    async deleted(){const it=pick(DEL);Chat.readAll();const row=Chat.gf(it.t);await w(2300);
+      const b=row.querySelector('.bub');b.classList.add('del');b.innerHTML=ic('info')+'삭제된 메시지입니다.';
+      await w(900);await Chat.say([pick(['아 잘못 보냈다','아 아니야 ㅋㅋ','아무것도 아님'])]);KB.idle(['뭔데?','뭐 지웠어?','ㅋㅋㅋ']);await w(rand(2200,3000));
+      await chit();
+      const res=await ask('근데 방금 내가 지운 거 봤어? 뭐라고 했게?',shuffle([it.a,...others(DEL.map(d=>d.a),it.a)]),it.a);
+      res.rev=`"${it.t}" 였는데`;return res},
+    async recall(){const R=pick(RECALL);const x=pick(R.pool);Chat.readAll();await Chat.say([R.say.replace('{x}',x)]);KB.idle(R.r);await w(rand(2400,3200));
+      await chit();await chit();
+      const res=await ask(R.q,shuffle([x,...others(R.pool,x)]),x);res.rev=raGo(x)+' 했잖아';return res},
+    async change(){const v=pick(['pf','nm']);await chit();
+      if(v==='pf')$('#k-list').classList.add('pf2');else Chat.rename('자기🎄');
+      await chit();await chit();
+      const ans=v==='pf'?'프사 바꿨네':'이름 바꿨네';const res=await ask('나 뭐 바뀐 거 없어?',shuffle(['프사 바꿨네','이름 바꿨네','없는데?']),ans);
+      res.rev=v==='pf'?'프사 바꿨잖아':'이름 바꿨잖아';res.good=['오 바로 아네','감동 🥹'];return res},
+    async fast(){const F=pick(FAST);const res=await ask(F.q,shuffle([F.a,...F.d]),F.a,3200);res.rev=res.r?`${F.a} 보내랬잖아`:'3초 지났어';res.good=['오 빠르네','ㅋㅋ 합격'];return res},
+    async photo(){const C=pick(SCARF);Chat.readAll();Chat.gfHTML(scarfPhoto(C.c));await w(900);await Chat.say([pick(['오늘 산 목도리 ㅎㅎ','새로 산 목도리 어때?'])]);
+      KB.idle(['예쁘다','잘 어울리겠다','얼마야?']);await w(rand(2600,3400));
+      await chit();await chit();
+      const res=await ask('아까 내 목도리 무슨 색이었게?',shuffle([C.n,...others(SCARF.map(s=>s.n),C.n)]),C.n);res.rev=iEo(C.n);return res},
+    async odd(){const O=pick(ODD);const res=await ask(O.t,shuffle([O.ok,'ㅇㅇ 좋아','그래 ㅋㅋ']),O.ok);res.rev=O.rev;res.good=['ㅋㅋㅋ 오타','잘 읽고 있네'];return res},
+    async gorilla(){await chit();const p=Walk.spawn('gorilla');await w(1400);Chat.readAll();Chat.gf(pick(['근데 오빠','아 맞다']));await p;await w(700);
+      const res=await ask(pick(['방금 고릴라 지나간 거 봤어?','방금 산타 모자 쓴 고릴라 봤어?']),['응 봤어','아니 없었는데'],'응 봤어');res.rev='산타 모자 쓴 고릴라 지나갔는데?';return res}
+  };
+  const order=[...shuffle(['deleted','recall','change','fast','photo','odd']),'gorilla'];
   let wrong=0;
-  for(const P of plan){
-    if(P.t!=='trick'&&P.t!=='word'&&Math.random()<.2)P.force.splice(1,0,'w:'+words[randi(1,words.length-1)]);
-    await seg(P.force,P);
-    /* build the question from what actually went by */
-    let text,opts,ans,reveal;const lastK=Walk.last()?Walk.last().k:'dog';
-    if(P.t==='last'){const isW=lastK.startsWith('w:');const pool=isW?WORDS.map(x=>'w:'+x):Object.keys(KINDS).filter(k=>k!=='gorilla');
-      const d=shuffle(pool.filter(k=>k!==lastK)).slice(0,2);text='방금 마지막으로 지나간 거 뭐였어?';ans=nameOf(lastK);opts=shuffle([lastK,...d].map(nameOf));reveal=iEo(ans)}
-    else if(P.t==='count'){const n=Walk.count(P.k),K=KINDS[P.k];const base=Math.max(1,n-1);const nums=[base,base+1,base+2];
-      text=P.k==='dog'?`지금까지 ${K.n} 총 몇 ${K.u} 지나갔어?`:`${K.n}${hasJong(K.n)?'은':'는'} 지금까지 몇 ${K.u} 지나갔어?`;ans=n+K.u;opts=nums.map(x=>x+K.u);reveal=iEo(ans)}
-    else if(P.t==='trick'){const K=KINDS[trickK];text=`방금 ${K.n} 지나간 거 봤지?`;opts=['응 봤어','아니 없었는데'];ans='아니 없었는데';reveal=eunNeun(K.n)+' 없었어';ex.length=0}
-    else if(P.t==='gorilla'){text=pick(['방금 고릴라 지나간 거 봤어?','방금 산타 모자 쓴 고릴라 봤어?']);opts=['응 봤어','아니 없었는데'];ans='응 봤어';reveal='산타 모자 쓴 고릴라 지나갔는데?'}
-    else{const wd=lastK.startsWith('w:')?lastK.slice(2):words[0];text='방금 지나간 글자 뭐였어?';ans=wd;opts=shuffle([wd,...shuffle(WORDS.filter(x=>x!==wd)).slice(0,2)]);reveal=iEo(wd)}
-    asking=true;chitPending=false;Chat.readAll();await w(rand(250,700));Chat.gf(text);
-    const r=await KB.ask(opts,10000);asking=false;
-    if(r&&r.text===ans){await w(400);Chat.readAll();await Chat.say([pick(RIGHT)]);if(Math.random()<.3)await Chat.say([pick(['근데 왜 이렇게 잘 알아? 🙂','흠…','계속 집중해'])]);}
-    else{wrong++;await w(400);Chat.readAll();const head=r?'땡':'왜 대답을 못 해?';
-      if(wrong===1)await Chat.say([head,reveal,'오빠 영상 보고 있었구나 🙂','한 번만 더 틀려 봐']);
-      else if(wrong===2)await Chat.say([r?'또 틀렸어':head,reveal,'나랑 카톡하면서 카리나 보고 있었네','마지막 기회야']);
-      else{await Chat.say([r?'와':head,reveal,'됐어','전화 받아']);await w(900);Walk.stop();return 'fail'}}
-    KB.idle(['ㅋㅋㅋ','응응','ㅇㅇ']);await w(rand(600,1400));
+  for(const name of order){
+    const res=await TESTS[name]();
+    if(res.ok){await w(400);Chat.readAll();await Chat.say(res.good||[pick(RIGHT)]);if(Math.random()<.25)await Chat.say([pick(['근데 왜 이렇게 잘 알아? 🙂','흠…','계속 집중해'])])}
+    else{wrong++;await w(400);Chat.readAll();const head=res.r?'땡':'왜 대답을 못 해?';
+      if(wrong===1)await Chat.say([head,res.rev,'오빠 영상 보고 있었구나 🙂','한 번만 더 틀려 봐']);
+      else if(wrong===2)await Chat.say([res.r?'또 틀렸어':head,res.rev,'나랑 카톡하면서 카리나 보고 있었네','마지막 기회야']);
+      else{await Chat.say([res.r?'와':head,res.rev,'됐어','전화 받아']);await w(900);Walk.stop();return 'fail'}}
+    KB.idle(['ㅋㅋㅋ','응응','ㅇㅇ']);await w(rand(700,1300));
   }
   await w(500);await Chat.say(['흠','집중한 거 인정 ㅋㅋ','영상 꺼도 돼']);await w(800);FL.close();Walk.stop();KB.sug([]);KB.show(false);
   await w(900);await Chat.say(['근데 오빠','인스타 DM 확인해']);await w(1000);

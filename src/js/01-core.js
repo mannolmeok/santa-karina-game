@@ -64,6 +64,10 @@ const IC={
   arrowl:'<line x1="20" y1="12" x2="4" y2="12"/><polyline points="10 6 4 12 10 18"/>',
   comment2:'<path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="12.5" x2="13" y2="12.5"/>',
   sharear:'<path d="M14 5l7 7-7 7v-4c-5 0-8 1.5-11 5 1-5 4-9.5 11-10.5z"/>',
+  repost:'<polyline points="17 2 20 5 17 8"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><polyline points="7 22 4 19 7 16"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>',
+  reelnav:'<rect x="3" y="3" width="18" height="18" rx="5"/><polygon points="10 8.5 15.5 12 10 15.5" fill="currentColor"/>',
+  more2:'<line x1="5" y1="9" x2="19" y2="9"/><line x1="5" y1="15" x2="19" y2="15"/>',
+  igsend:'<path d="M21.5 3 3 10.2l7.1 3 3 7.1z"/><line x1="21.5" y1="3" x2="10.1" y2="13.2"/>',
   remixc:'<path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><polyline points="18 3 18 7 14 7"/><polyline points="6 21 6 17 10 17"/><line x1="12" y1="9" x2="12" y2="15"/><line x1="9" y1="12" x2="15" y2="12"/>'
 };
 function ic(n,cls=''){return `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||''}</svg>`}
@@ -121,7 +125,8 @@ function rectIn(el){const R=$('#screen').getBoundingClientRect(),k=R.width/scrW(
 
 /* ================= screens ================= */
 let CUR='';
-function show(id,anim){CUR=id;$$('.scr').forEach(s=>{const on=s.id===id;s.classList.toggle('on',on);if(on&&anim){s.classList.remove('enter');void s.offsetWidth;s.classList.add('enter')}});
+const PAN_SCR=['s-shorts','s-reels','s-explore'];
+function show(id,anim){CUR=id;root.classList.toggle('pan',PAN_SCR.includes(id));$$('.scr').forEach(s=>{const on=s.id===id;s.classList.toggle('on',on);if(on&&anim){s.classList.remove('enter');void s.offsetWidth;s.classList.add('enter')}});
   const el=$('#'+id);root.style.setProperty('--sbc',el&&el.dataset.sb==='dark'?'#111':'#fff')}
 function flash(op=.85){$('#flash').animate([{opacity:op},{opacity:0}],{duration:450,easing:'ease-out'})}
 async function shutter(){SFX.shutter();$('#shot').animate([{opacity:0},{opacity:.95,offset:.15},{opacity:0}],{duration:520,easing:'ease-out'});$('#screen').animate([{transform:'scale(1)'},{transform:'scale(.97)'},{transform:'scale(1)'}],{duration:420});await w(600)}
@@ -232,9 +237,12 @@ const PAL={W:'#ffffff',K:'#2b2238',S:'#ffd7ba',E:'#1d1427',P:'#ff8fab',M:'#c9184
 const GF_ROWS=[".....HHHHHHH......","...HHHHHHHHHHH....","..HHHHHHHHHHHHH...","..HHHHHHHHHHHHH...","..HHHSSSSSSSHHH...","..HHSSSSSSSSSHH...","..HHSSESSSESSHH...","..HHSSSSSSSSSHH...","..HHSPSSSSSPSHH...","..HHSSSSMSSSSHH...","..HHHSSSSSSSHHH...","..HHH..SSS..HHH...","..HH.GGGGGGG.HH...","..H.GGGGGGGGG.H...","...GGGSSSSSGGG....","...GGGGGGGGGGG...."];
 const GF_FACE={neutral:{},angry:{5:"..HHSESSSSSESHH...",8:"..HHAASSSSSAAHH...",9:"..HHSSSMMMSSSHH..."},happy:{6:"..HHSSPSSSPSSHH...",9:"..HHSSMSSSMSSHH...",10:"..HHHSSMMMSSHHH..."}};
 const AVC={};
-function gfAvatar(mood='neutral',bg='#ffd6e0'){const k=mood+bg;if(AVC[k])return AVC[k];const rows=GF_ROWS.slice();const f=GF_FACE[mood]||{};for(const i in f)rows[i]=f[i];
-  const s=3,cv=document.createElement('canvas');cv.width=cv.height=60;const c=cv.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,60,60);
-  rows.forEach((r,y)=>{for(let x=0;x<r.length;x++){const ch=r[x];if(ch==='.'||!PAL[ch])continue;c.fillStyle=PAL[ch];c.fillRect(3+x*s,8+y*s,s,s)}});return AVC[k]=cv.toDataURL()}
+/* her profile picture: a soft pastel picture with the phone's own bunny emoji (no pixel art) */
+function gfAvatar(){if(AVC.p)return AVC.p;const cv=document.createElement('canvas');cv.width=cv.height=160;const c=cv.getContext('2d');
+  const g=c.createLinearGradient(0,0,160,160);g.addColorStop(0,'#ffe3ec');g.addColorStop(1,'#f7b6c8');c.fillStyle=g;c.fillRect(0,0,160,160);
+  c.fillStyle='rgba(255,255,255,.55)';[[30,40,18],[128,30,12],[120,128,20],[24,130,10]].forEach(([x,y,r])=>{c.beginPath();c.arc(x,y,r,0,7);c.fill()});
+  c.font='92px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('🐰',80,88);
+  return AVC.p=cv.toDataURL()}
 
 /* ================= notification banners (diegetic) ================= */
 const APPNAME={talk:'꺄톡',insta:'인싸그램',tube:'너튜브',shop:'쿠빵'};
@@ -289,3 +297,11 @@ class YTP{
   fail(){if(this.dead)return;this.ok=false;this.destroy();this.failed=true;this.o.onFail&&this.o.onFail()}
   destroy(){this.dead=true;clearTimeout(this.to);try{this.cmd('pauseVideo')}catch(e){}if(this.ifr){this.ifr.remove();this.ifr=null}YTP_ALL.delete(this)}
 }
+
+/* vertical snap feed on native scrolling: the swipe follows the finger like the real apps, and a swipe that
+   starts on the embedded player still works (the iframe passes the scroll on to the page; nothing covers it) */
+function snapFeed(el,onPage){let t=null,cur=0;const ph=()=>el.clientHeight||scrH();
+  const settle=()=>{const h=ph(),k=Math.round(el.scrollTop/h);if(Math.abs(el.scrollTop-k*h)>2)return;if(k!==cur){const d=k-cur;cur=k;onPage(k,d)}};
+  el.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(settle,160)},{passive:true});
+  if('onscrollend' in window)el.addEventListener('scrollend',()=>{clearTimeout(t);settle()});
+  return{get k(){return cur},to(k,smooth=true){el.scrollTo({top:k*ph(),behavior:smooth?'smooth':'auto'})},set(k){cur=k;el.scrollTop=k*ph()},sync(){el.scrollTop=cur*ph()}}}
