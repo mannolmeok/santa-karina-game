@@ -1234,6 +1234,8 @@ function boot(){
   layout();sbClock();setInterval(sbClock,15000);
   addEventListener('resize',layout);document.addEventListener('fullscreenchange',()=>setTimeout(layout,60));document.addEventListener('webkitfullscreenchange',()=>setTimeout(layout,60));
   document.addEventListener('visibilitychange',()=>{if(!AU.ctx)return;if(document.hidden)AU.ctx.suspend().catch(()=>{});else AU.ctx.resume().catch(()=>{})});
+  /* phones: if fullscreen was left (back gesture etc.), the next touch brings it back */
+  document.addEventListener('pointerup',()=>{if(root.classList.contains('mobile')&&!fsEl()&&fsAble()&&CUR&&CUR!=='s-lock')enterFS().then(ok=>{if(ok)setTimeout(layout,250)})},true);
   /* debugging/testing only (not visible in the game): __G.jump('p1'|'p2'|'p3') */
   window.__G={flow,jump:p=>flow(p),Walk,KB,FL,Reels,Tube};
   flow('lock');
