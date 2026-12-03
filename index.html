@@ -727,10 +727,11 @@ const Lock={
       const pm=e=>{if(y0==null)return;const k=$('#screen').getBoundingClientRect().width/scrW()||1;dy=Math.min(0,(e.clientY-y0)/k);mv.style.transform=`translateY(${dy}px)`;mv.style.opacity=1+dy/scrH()*1.4};
       const pu=()=>{if(y0==null)return;y0=null;if(dy<-70){go()}else{mv.animate([{transform:`translateY(${dy}px)`},{transform:'translateY(0)'}],{duration:220,easing:'ease-out'});mv.style.transform='';mv.style.opacity=1;
         if(dy>-8)$('#lk-hint').animate([{transform:'none'},{transform:'translateY(-10px)'},{transform:'none'},{transform:'translateY(-5px)'},{transform:'none'}],{duration:600})}};
+      Lock.tapOpen=()=>{Lock.tapOpen=null;dy=0;go()};
       const wh=e=>{if(Math.abs(e.deltaY)>20){dy=0;go()}};
       const kd=e=>{if(['ArrowUp','Enter',' '].includes(e.key)){e.preventDefault();dy=0;go()}};
       sc.addEventListener('pointerdown',pd);sc.addEventListener('pointermove',pm);sc.addEventListener('pointerup',pu);sc.addEventListener('pointercancel',pu);sc.addEventListener('wheel',wh,{passive:true});addEventListener('keydown',kd);
-      return()=>{sc.removeEventListener('pointerdown',pd);sc.removeEventListener('pointermove',pm);sc.removeEventListener('pointerup',pu);sc.removeEventListener('pointercancel',pu);sc.removeEventListener('wheel',wh);removeEventListener('keydown',kd)}})}
+      return()=>{Lock.tapOpen=null;sc.removeEventListener('pointerdown',pd);sc.removeEventListener('pointermove',pm);sc.removeEventListener('pointerup',pu);sc.removeEventListener('pointercancel',pu);sc.removeEventListener('wheel',wh);removeEventListener('keydown',kd)}})}
 };
 
 /* ================= Shorts feed (real official embeds, swipe outside the player) ================= */
@@ -767,7 +768,7 @@ const Shorts={i:0,yt:null,swipes:0,bad:new Set(),
 
 /* lock screen → shorts → girlfriend pings until you open her chat. Returns the nags she sent. */
 async function introShorts(){
-  show('s-lock');Lock.notis([{app:'tube',title:'너튜브',body:'추천 Shorts · 산타걸로 변신한 카리나 레전드',when:'3분 전'}]);
+  show('s-lock');Lock.notis([{app:'tube',title:'너튜브',body:'추천 Shorts · 산타걸로 변신한 카리나 레전드',when:'3분 전',onTap:()=>Lock.tapOpen&&Lock.tapOpen()}]);
   await Lock.waitOpen();
   Shorts.i=0;Shorts.swipes=0;Shorts.open();
   const sent=[];let tapped=false;
@@ -1229,13 +1230,24 @@ async function flow(from='lock'){cancelAll();cleanup();
     await ending();
   }catch(e){if(e!==CANCEL)console.error(e)}}
 
+/* Android in-app browsers (꺄톡, 인스타 등 링크로 열었을 때) don't allow fullscreen: hand the page to the real browser */
+function escapeInApp(){const ua=navigator.userAgent,u=location.href;if(window.top!==window.self||!/Android/i.test(ua)||!/^https?:/.test(u)||/[?&]ext=1/.test(u))return false;
+  const back=u+(u.includes('?')?'&':'?')+'ext=1';
+  if(/KAKAOTALK/i.test(ua)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(back);return true}
+  if(/Instagram|FBAN|FBAV|FB_IAB|NAVER\(inapp|Line\/|DaumApps|everytimeApp/i.test(ua)){location.href='intent://'+back.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(back)+';end';return true}
+  return false}
 function boot(){
+  let esc=false;try{esc=escapeInApp()}catch(e){}
+  /* if the hand-off did nothing (old app etc.), just start here */
+  if(esc){setTimeout(()=>{if(document.visibilityState==='visible')start()},1800);return}
+  start()}
+function start(){if(start.done)return;start.done=1;
   fillIcons();KB.build();Home.build();Lock.init();Shorts.init();Reels.init();Tube.init();
   layout();sbClock();setInterval(sbClock,15000);
   addEventListener('resize',layout);document.addEventListener('fullscreenchange',()=>setTimeout(layout,60));document.addEventListener('webkitfullscreenchange',()=>setTimeout(layout,60));
   document.addEventListener('visibilitychange',()=>{if(!AU.ctx)return;if(document.hidden)AU.ctx.suspend().catch(()=>{});else AU.ctx.resume().catch(()=>{})});
   /* phones: if fullscreen was left (back gesture etc.), the next touch brings it back */
-  document.addEventListener('pointerup',()=>{if(root.classList.contains('mobile')&&!fsEl()&&fsAble()&&CUR&&CUR!=='s-lock')enterFS().then(ok=>{if(ok)setTimeout(layout,250)})},true);
+  document.addEventListener('pointerup',()=>{if(root.classList.contains('mobile')&&!fsEl()&&fsAble()&&CUR)enterFS().then(ok=>{if(ok)setTimeout(layout,250)})},true);
   /* debugging/testing only (not visible in the game): __G.jump('p1'|'p2'|'p3') */
   window.__G={flow,jump:p=>flow(p),Walk,KB,FL,Reels,Tube};
   flow('lock');

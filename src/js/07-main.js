@@ -53,13 +53,24 @@ async function flow(from='lock'){cancelAll();cleanup();
     await ending();
   }catch(e){if(e!==CANCEL)console.error(e)}}
 
+/* Android in-app browsers (꺄톡, 인스타 등 링크로 열었을 때) don't allow fullscreen: hand the page to the real browser */
+function escapeInApp(){const ua=navigator.userAgent,u=location.href;if(window.top!==window.self||!/Android/i.test(ua)||!/^https?:/.test(u)||/[?&]ext=1/.test(u))return false;
+  const back=u+(u.includes('?')?'&':'?')+'ext=1';
+  if(/KAKAOTALK/i.test(ua)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(back);return true}
+  if(/Instagram|FBAN|FBAV|FB_IAB|NAVER\(inapp|Line\/|DaumApps|everytimeApp/i.test(ua)){location.href='intent://'+back.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(back)+';end';return true}
+  return false}
 function boot(){
+  let esc=false;try{esc=escapeInApp()}catch(e){}
+  /* if the hand-off did nothing (old app etc.), just start here */
+  if(esc){setTimeout(()=>{if(document.visibilityState==='visible')start()},1800);return}
+  start()}
+function start(){if(start.done)return;start.done=1;
   fillIcons();KB.build();Home.build();Lock.init();Shorts.init();Reels.init();Tube.init();
   layout();sbClock();setInterval(sbClock,15000);
   addEventListener('resize',layout);document.addEventListener('fullscreenchange',()=>setTimeout(layout,60));document.addEventListener('webkitfullscreenchange',()=>setTimeout(layout,60));
   document.addEventListener('visibilitychange',()=>{if(!AU.ctx)return;if(document.hidden)AU.ctx.suspend().catch(()=>{});else AU.ctx.resume().catch(()=>{})});
   /* phones: if fullscreen was left (back gesture etc.), the next touch brings it back */
-  document.addEventListener('pointerup',()=>{if(root.classList.contains('mobile')&&!fsEl()&&fsAble()&&CUR&&CUR!=='s-lock')enterFS().then(ok=>{if(ok)setTimeout(layout,250)})},true);
+  document.addEventListener('pointerup',()=>{if(root.classList.contains('mobile')&&!fsEl()&&fsAble()&&CUR)enterFS().then(ok=>{if(ok)setTimeout(layout,250)})},true);
   /* debugging/testing only (not visible in the game): __G.jump('p1'|'p2'|'p3') */
   window.__G={flow,jump:p=>flow(p),Walk,KB,FL,Reels,Tube};
   flow('lock');
