@@ -23,35 +23,46 @@ const Lock={
 };
 
 /* ================= Shorts feed (real official embeds, swipe outside the player) ================= */
-/* 쇼츠 피드에 나오는 영상. 공식 임베드로만 재생하고, 재생이 막힌 영상은 자동으로 건너뛴다. */
+/* 쇼츠 피드에 나오는 영상. 공식 임베드로만 재생하고, 재생이 막힌 영상은 자동으로 건너뛴다.
+   제목·채널은 재생할 때 유튜브에서 실제 값을 받아 오고, 못 받으면 아래 값을 쓴다. */
 const SHORTS=[
-  {id:'nF2bdoREH2g',tt:'#카리나 #산타 #aespa'},
+  {id:'nF2bdoREH2g',tt:'산타 카리나 완전 무보정영상❤️❤️',ch:'@connectfancam'},
   {id:'iaHM7l8_b50',tt:'산타걸로 변신한 카리나 레전드'},
   {id:'6CCAKRUlY00',tt:'오늘자 레전드 찍은 산타걸 카리나'},
   {id:'lt5DJ4Ws-7w',tt:'카리나 산타 코스프레 레전드'},
   {id:'DKgukrnk3qg',tt:'산타걸 카리나 2일차'},
   {id:'S4kqs1TN3R8',tt:'온 나라가 뒤집어진 산타걸 카리나 모음zip'}
 ];
+const SH_NUM=[['3천','48'],['1.2만','215'],['8.4천','97'],['5.1천','63'],['2.3만','402'],['9.7천','131']];
+/* The player is never covered: header above it, rail beside it, caption and comment bar below it (YouTube embed rules). */
 const Shorts={i:0,yt:null,swipes:0,bad:new Set(),
-  geo(){const W=scrW(),H=scrH(),sb=sbH();const top=sb+76;const bottom=56+cssPx('--sbot')+96;const avail=H-top-bottom-6;
-    let h=Math.min(avail,W*16/9),wd=h*9/16;if(wd>W){wd=W;h=wd*16/9}const b=$('#sh-box');Object.assign(b.style,{top:top+'px',height:h+'px',width:wd+'px',marginLeft:(-wd/2)+'px'})},
+  geo(){const W=scrW(),H=scrH(),sb=sbH();const top=sb+48;const below=118+3+68+cssPx('--sbot');const rail=68;
+    let h=H-top-below,wd=h*9/16;if(wd>W-rail){wd=W-rail;h=wd*16/9}const left=Math.max(0,(W-rail-wd)/2);
+    Object.assign($('#sh-box').style,{top:top+'px',left:left+'px',width:wd+'px',height:h+'px'});
+    const pb=top+h;const r=$('#sh-rail');r.style.left=(left+wd)+'px';r.style.right='auto';r.style.bottom=(H-pb)+'px';
+    $('.sh-cap').style.top=pb+'px';$('.sh-prog').style.top=(pb+118)+'px'},
   init(){onResize.push(()=>{if(CUR==='s-shorts')this.geo()});
     const sc=$('#s-shorts');let y0=null,t0=0;
     sc.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;y0=e.clientY;t0=performance.now()});
     sc.addEventListener('pointerup',e=>{if(y0==null)return;const dy=e.clientY-y0;y0=null;if(Math.abs(dy)>40&&performance.now()-t0<900)this.next(dy<0?1:-1)});
     let lw=0;sc.addEventListener('wheel',e=>{const n=performance.now();if(Math.abs(e.deltaY)>25&&n-lw>650){lw=n;this.next(e.deltaY>0?1:-1)}},{passive:true});
     addEventListener('keydown',e=>{if(CUR!=='s-shorts')return;if(e.key==='ArrowDown'){e.preventDefault();this.next(1)}if(e.key==='ArrowUp'){e.preventDefault();this.next(-1)}});
-    $('#sh-snd').onclick=()=>{ac();SOUND.want=!this.soundOn;this.setSnd(SOUND.want);if(this.yt){if(SOUND.want)this.yt.trySound();else this.yt.mute()}}},
+    $('#sh-snd').onclick=()=>{ac();SOUND.want=!this.soundOn;this.setSnd(SOUND.want);if(this.yt){if(SOUND.want)this.yt.trySound();else this.yt.mute()}};
+    loopOn('shprog',()=>{if(CUR!=='s-shorts')return;const y=this.yt;const p=y&&y.dur&&y.t!=null?clamp(y.t/y.dur,0,1):0;$('#sh-pbar').style.width=(p*100)+'%'})},
   setSnd(on){this.soundOn=on;const b=$('#sh-snd');b.innerHTML=ic(on?'vol':'volx');b.setAttribute('aria-label',on?'소리 끄기':'소리 켜기')},
+  cap(v,m){$('#sh-tt').textContent=(m&&m.title)||v.tt;$('#sh-ch').textContent=(m&&m.ch)||v.ch||''},
   load(){const v=SHORTS[this.i];if(this.yt){this.yt.destroy();this.yt=null}
-    $('#sh-tt').textContent=v.tt;const ph=$('#sh-ph');ph.dataset.pa=this.i%2?'hd_b,hd_a':'hd_a,hd_b';ph.style.filter=['none','hue-rotate(25deg)','hue-rotate(-30deg) saturate(1.2)','hue-rotate(60deg)','brightness(1.1)','hue-rotate(-60deg)'][this.i%6];
-    if(this.bad.has(v.id))return;const me=this.i;
-    this.yt=new YTP($('#sh-box'),{id:v.id,sound:true,title:'YouTube Shorts: '+v.tt,onNoSound:()=>this.setSnd(false),onReady:()=>this.setSnd(SOUND.want&&!this._ios),
+    const box=$('#sh-box');box.innerHTML=LOADER;$('#sh-pbar').style.width='0';
+    this.cap(v);const nx=SHORTS[(this.i+1)%SHORTS.length];$('#sh-pill').textContent='▶ '+nx.tt;
+    const [lk,cm]=SH_NUM[this.i%SH_NUM.length];$('#sh-likes').textContent=lk;$('#sh-cmts').textContent=cm;
+    const me=this.i;ytMeta(v.id).then(m=>{if(m&&me===this.i)this.cap(v,m)});
+    if(this.bad.has(v.id))return;
+    this.yt=new YTP(box,{id:v.id,sound:true,title:'YouTube Shorts: '+v.tt,onNoSound:()=>this.setSnd(false),onReady:()=>this.setSnd(SOUND.want),
       onFail:()=>{this.bad.add(v.id);if(me===this.i&&CUR==='s-shorts'&&this.bad.size<SHORTS.length)this.next(1,true)}})},
   open(){show('s-shorts');this.geo();this.setSnd(SOUND.want);this.load()},
   next(d,auto){const n=(this.i+d+SHORTS.length)%SHORTS.length;this.i=n;if(!auto){this.swipes++;SFX.swoosh()}
-    const b=$('#sh-box');b.animate([{transform:`translateY(${d>0?40:-40}px)`,opacity:.2},{transform:'none',opacity:1}],{duration:260,easing:'cubic-bezier(.2,.8,.3,1)'});this.load()},
-  stop(){if(this.yt){this.yt.destroy();this.yt=null}}
+    const b=$('#sh-box');b.animate([{transform:`translateY(${d>0?60:-60}px)`,opacity:.3},{transform:'none',opacity:1}],{duration:240,easing:'cubic-bezier(.2,.8,.3,1)'});this.load()},
+  stop(){if(this.yt){this.yt.destroy();this.yt=null}$('#sh-box').innerHTML=LOADER}
 };
 
 /* lock screen → shorts → girlfriend pings until you open her chat. Returns the nags she sent. */

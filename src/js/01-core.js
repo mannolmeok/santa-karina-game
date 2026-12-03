@@ -59,7 +59,12 @@ const IC={
   trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   alarm:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3 2 6M19 3l3 3"/>',
   msg:'<path fill="currentColor" stroke="none" d="M12 4C6.8 4 3 7.4 3 11.5c0 2.2 1.1 4.1 2.9 5.4L5 20.5l3.7-2.1c1 .3 2.1.5 3.3.5 5.2 0 9-3.4 9-7.5S17.2 4 12 4z"/>',
-  sendk:'<line x1="12" y1="19" x2="12" y2="6"/><polyline points="6 11 12 5 18 11"/>'
+  sendk:'<line x1="12" y1="19" x2="12" y2="6"/><polyline points="6 11 12 5 18 11"/>',
+  shareup:'<path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/><polyline points="8 7 12 3 16 7"/><line x1="12" y1="3" x2="12" y2="15"/>',
+  arrowl:'<line x1="20" y1="12" x2="4" y2="12"/><polyline points="10 6 4 12 10 18"/>',
+  comment2:'<path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="12.5" x2="13" y2="12.5"/>',
+  sharear:'<path d="M14 5l7 7-7 7v-4c-5 0-8 1.5-11 5 1-5 4-9.5 11-10.5z"/>',
+  remixc:'<path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><polyline points="18 3 18 7 14 7"/><polyline points="6 21 6 17 10 17"/><line x1="12" y1="9" x2="12" y2="15"/><line x1="9" y1="12" x2="15" y2="12"/>'
 };
 function ic(n,cls=''){return `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||''}</svg>`}
 function fillIcons(r=document){$$('[data-ic]',r).forEach(el=>{if(!el.dataset.done){el.insertAdjacentHTML('afterbegin',ic(el.dataset.ic));el.dataset.done=1}})}
@@ -127,6 +132,18 @@ function loopOn(k,fn){LOOPS.set(k,fn)} function loopOff(k){LOOPS.delete(k)}
 (function raf(t){LOOPS.forEach(fn=>{try{fn(t)}catch(e){console.error(e)}});requestAnimationFrame(raf)})(0);
 let PA_F=0;setInterval(()=>{PA_F^=1;$$('img[data-pa]').forEach(im=>{const [a,b]=im.dataset.pa.split(',');const s=A(PA_F?b:a);if(s&&im.getAttribute('src')!==s)im.src=s})},430);
 function paImg(a='hd_a',b='hd_b',cls='ph-anim'){return `<img class="${cls}" data-pa="${a},${b}" src="${A(a)}" alt="">`}
+const LOADER='<div class="ld" aria-hidden="true"></div>';
+/* Santa-Karina Shorts used across the game (official YouTube thumbnails/embeds only; nothing is copied) */
+const K_IDS=['nF2bdoREH2g','iaHM7l8_b50','6CCAKRUlY00','lt5DJ4Ws-7w','DKgukrnk3qg','S4kqs1TN3R8','qlKejoC9C-w','ZGgtYCWAa9c','m7wq9l-GkKg','-d19xibi_wA','QebEioDqkB4','qIRdGt_LvVQ'];
+const ytThumb=(id,k='oardefault')=>`https://i.ytimg.com/vi/${id}/${k}.jpg`;
+function thumbImg(id,attrs=''){return `<img src="${ytThumb(id)}" data-yt="${id}" onerror="ytThumbErr(this)" onload="ytThumbOk(this)" referrerpolicy="no-referrer" alt="" ${attrs}>`}
+function ytThumbErr(im){const nx={oardefault:'hq720',hq720:'hqdefault'}[im.dataset.st||'oardefault'];if(nx){im.dataset.st=nx;im.src=ytThumb(im.dataset.yt,nx)}else{im.onerror=im.onload=null;im.src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'}}
+function ytThumbOk(im){if(im.naturalWidth===120&&im.naturalHeight===90)ytThumbErr(im)}
+/* real title / channel of a video, looked up at play time (oEmbed) */
+const YTMETA={};
+function ytMeta(id){if(YTMETA[id])return YTMETA[id];const u='https://www.youtube.com/shorts/'+id;
+  return YTMETA[id]=(async()=>{for(const ep of ['https://www.youtube.com/oembed?format=json&url=','https://noembed.com/embed?url=']){
+    try{const r=await fetch(ep+encodeURIComponent(u));if(!r.ok)continue;const d=await r.json();if(d&&d.title){const h=(d.author_url||'').match(/@[^/?#]+/);return{title:d.title,ch:h?decodeURIComponent(h[0]):d.author_name}}}catch(e){}}return null})()}
 
 /* ================= audio (WebAudio synth only, no audio files) ================= */
 const AU={ctx:null,master:null,bgmIn:null,lp:null,hp:null,crush:null,bgmOut:null,on:false,timer:null,mode:'clean',ring:null};
@@ -259,6 +276,7 @@ class YTP{
       if(this.o.sound&&SOUND.want)this.trySound();this.o.onReady&&this.o.onReady(this)}
     if(typeof info.playerState==='number')this.state=info.playerState;
     if(d.event==='onStateChange'&&typeof d.info==='number')this.state=d.info;
+    if(typeof info.duration==='number'&&info.duration>0)this.dur=info.duration;
     if(typeof info.currentTime==='number'){this.t=info.currentTime;const o=this.o;
       if(o.end&&this.t>=o.end-.2){this.cmd('seekTo',[o.start||0,true])}}
     if(this.state===0){this.cmd('seekTo',[this.o.start||0,true]);this.cmd('playVideo')}

@@ -7,8 +7,8 @@ const Tube={rows:[],y:0,max:0,
   build(){const ks=NT_K.map((t,i)=>({k:1,i,t:t[0],m:t[1]}));const os=shuffle(NT_O).map(([o,t,m])=>({o,t,m}));
     const order=[ks[0],os[0],ks[1],ks[2],os[1],ks[3],ks[4],os[2],ks[5],os[3],ks[6],os[4],ks[7],os[5]];this.rows=order;
     const L=$('#nt-list');let h='<div class="nt-day">오늘</div>';
-    order.forEach((r,n)=>{if(n===8)h+='<div class="nt-day">어제</div>';const [im,pos,f]=r.k?KTILE[(r.i*5)%KTILE.length]:[null];
-      const th=r.k?`<img src="${A(im)}" style="object-position:${pos};filter:${f}" alt="">`:r.o==='cat'?`<span class="catth"><img src="${A('ob_cat')}" alt=""></span>`:`<img src="${A('th_'+r.o)}" style="object-position:50% 40%" alt="">`;
+    order.forEach((r,n)=>{if(n===8)h+='<div class="nt-day">어제</div>';
+      const th=r.k?thumbImg(K_IDS[(r.i+3)%K_IDS.length],'class="yt"'):r.o==='cat'?`<span class="catth"><img src="${A('ob_cat')}" alt=""></span>`:`<img src="${A('th_'+r.o)}" style="object-position:50% 40%" alt="">`;
       h+=`<div class="nt-row" data-n="${n}"><div class="nt-bg">${ic('trash')}삭제</div><div class="nt-fg"><div class="nt-th">${th}<span class="dur">${r.k?pick(['0:32','0:59','10:00:00','3:12','0:45']):pick(['8:21','12:04','4:37','15:50'])}</span></div><div class="nt-mt"><b>${esc(r.t)}</b><small>${esc(r.m)}</small></div><button class="nt-more" aria-label="작업 메뉴">${ic('more')}</button></div></div>`});
     L.innerHTML=h;this.y=0;L.style.transform='translateY(0)';this.measure()},
   measure(){this.max=Math.max(0,$('#nt-list').offsetHeight-$('#nt-scroll').clientHeight+24)},

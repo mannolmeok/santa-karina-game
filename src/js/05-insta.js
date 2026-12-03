@@ -34,13 +34,12 @@ const IDM={lastWho:null,
 };
 
 /* ================= explore grid ================= */
-/* Karina tiles are crops of the drawn pixel stage (not photos), varied by crop and stage-light tint */
-const KTILE=[['hd_a','50% 22%','none'],['hd_b','50% 40%','hue-rotate(25deg)'],['px_a','50% 30%','none'],['hd_a','50% 60%','hue-rotate(-30deg)'],['px_b','50% 50%','saturate(1.2)'],['hd_b','50% 15%','hue-rotate(50deg)'],
-  ['hd_a','45% 35%','brightness(1.1)'],['px_a','50% 70%','hue-rotate(-50deg)'],['hd_b','55% 70%','none'],['px_b','50% 20%','hue-rotate(30deg)'],['hd_a','50% 85%','hue-rotate(80deg)'],['hd_b','50% 30%','brightness(.9)']];
+/* Karina tiles/reels: YouTube's own thumbnails of real Santa-Karina Shorts (loaded from YouTube, never copied) */
+const kId=v=>K_IDS[v%K_IDS.length];
 const OTHER=['dog','car','soccer','game','food'];
 const OTH_TT={dog:['멍멍이 산책 브이로그','@daily_mung'],car:['첫 차 세차 ASMR','@car_wash_kim'],soccer:['조기축구 결승골 ⚽','@sunday_fc'],game:['보스전 노데스 클리어','@game_gosu'],food:['자취생 김치찌개 레시피','@honbap_chef'],cat:['고양이 츄르 먹방','@nyang_nyang']};
 function tileHTML(t,i){const tall=[2,9].includes(i%10);
-  if(t.k){const [im,pos,f]=KTILE[t.v%KTILE.length];return `<button class="ex-t ${tall?'tall':''}" data-i="${i}"><img src="${A(im)}" style="object-position:${pos};filter:${f}" alt=""><span class="rl">${ic('reels')}</span></button>`}
+  if(t.k)return `<button class="ex-t yt ${tall?'tall':''}" data-i="${i}">${thumbImg(kId(t.v))}<span class="rl">${ic('reels')}</span></button>`;
   return `<button class="ex-t ${tall?'tall':''}" data-i="${i}"><img src="${A('th_'+t.o)}" alt=""><span class="rl">${ic('reels')}</span></button>`}
 const Explore={tiles:[],
   render(tiles){this.tiles=tiles;$('#ex-grid').innerHTML=tiles.map(tileHTML).join('')},
@@ -53,9 +52,9 @@ const Explore={tiles:[],
 const Reels={deck:[],i:0,yt:null,restT:null,busy:false,st:null,
   build(deck){this.deck=deck;const T=$('#rl-track');T.innerHTML='';T.style.transform='translateY(0)';
     deck.forEach((r,k)=>{const el=document.createElement('div');el.className='rl';el.style.top=(k*100)+'%';r.el=el;
-      const art=r.k?`${paImg(r.k%2?'hd_a':'hd_b',r.k%2?'hd_b':'hd_a','full')}`:`<img class="full" src="${A('th_'+r.o)}" alt=""><img class="spr bob" src="${A('ob_'+(r.o==='food'?'snowman':r.o==='soccer'?'dog':r.o==='game'?'penguin':r.o))}" alt="" style="left:50%;bottom:22%;width:46%;margin-left:-23%">`;
+      const art=r.k?`${LOADER}${thumbImg(kId(r.v),'class="full yt"')}`:`<img class="full" src="${A('th_'+r.o)}" alt=""><img class="spr bob" src="${A('ob_'+(r.o==='food'?'snowman':r.o==='soccer'?'dog':r.o==='game'?'penguin':r.o))}" alt="" style="left:50%;bottom:22%;width:46%;margin-left:-23%">`;
       const [tt,who]=r.k?[pick(['산타 카리나 직캠 🎅','산타걸 레전드 #카리나','이 영상 무한반복 중 🎄','팬미팅 산타 의상 ❤️']),pick(['@fancam_lover','@santa_fan_','@merry_cam','@xmas_stage'])]:OTH_TT[r.o];
-      el.innerHTML=`<div class="art" style="${r.k?'filter:'+KTILE[r.v%KTILE.length][2]:''}">${art}</div><div class="rl-embed"></div><div class="gone">이런 릴스가 더 적게 표시됩니다</div>
+      el.innerHTML=`<div class="art">${art}</div><div class="rl-embed"></div><div class="gone">이런 릴스가 더 적게 표시됩니다</div>
         <div class="rl-rail"><button class="lk" aria-label="좋아요">${ic('heart')}<span>${randi(2,98)}.${randi(1,9)}만</span></button><button aria-label="댓글">${ic('comment')}<span>${randi(120,980)}</span></button><button aria-label="공유">${ic('send')}<span>${randi(1,9)}천</span></button><button class="mo" aria-label="옵션 더 보기">${ic('moreh')}</button></div>
         <div class="rl-cap"><div class="who"><span class="av" style="background:${r.k?'#c9364f':'#3b7ddd'}"></span>${esc(who)}<button class="fol">팔로우</button></div><p>${esc(tt)}</p></div>`;
       if(!r.k)el.querySelector('.rl-embed').remove();
@@ -68,7 +67,7 @@ const Reels={deck:[],i:0,yt:null,restT:null,busy:false,st:null,
   /* only the reel you stop on gets the real (muted) official embed, in a box clear of the rail and caption */
   rest(){clearTimeout(this.restT);const r=this.deck[this.i];if(!r||!r.k||r.hidden)return;const me=this.i;
     this.restT=setTimeout(()=>{if(me!==this.i||CUR!=='s-reels'||r.hidden)return;const box=r.el.querySelector('.rl-embed');if(!box)return;
-      this.yt=new YTP(box,{id:SHORTS[r.v%SHORTS.length].id,sound:false,title:'YouTube Shorts',timeout:7000,onFail:()=>{this.yt=null}})},1500)},
+      this.yt=new YTP(box,{id:kId(r.v),sound:false,title:'YouTube Shorts',timeout:7000,onFail:()=>{this.yt=null}})},1500)},
   unembed(){clearTimeout(this.restT);if(this.yt){this.yt.destroy();this.yt=null}},
   like(fromRail){const r=this.deck[this.i];if(!r||r.hidden)return;const b=r.el.querySelector('.lk');
     if(r.liked&&fromRail){r.liked=false;b.classList.remove('liked');return}

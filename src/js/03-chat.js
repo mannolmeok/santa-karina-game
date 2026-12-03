@@ -41,9 +41,9 @@ const KB={on:false,full:true,
 /* ================= floating official player over the chat ================= */
 /* 여친이 보내는 링크 영상. 공식 플레이어로 재생하고 start~end(초) 구간을 반복한다.
    다른 영상으로 바꾸려면 id/start/end/aspect(세로 영상 9/16, 가로 영상 16/9)만 고치면 된다. 예: {id:'0qGNqMTzayc',start:1,end:33,aspect:16/9} */
-const FL_VIDEO={id:'nF2bdoREH2g',start:1,end:33,aspect:9/16,title:'카리나 산타 직캠 레전드'};
+const FL_VIDEO={id:'nF2bdoREH2g',start:1,end:33,aspect:9/16,title:'산타 카리나 완전 무보정영상❤️❤️',desc:'20261128 에스파 카리나 무보정 영상 원본2026 aespa ...'};
 const FL={yt:null,on:false,
-  open(){const b=$('#fl-box');b.innerHTML=paImg('hd_a','hd_b');b.classList.add('on');this.on=true;this.place(true);
+  open(){const b=$('#fl-box');b.innerHTML=LOADER;b.classList.add('on');this.on=true;this.place(true);
     this.yt=new YTP(b,{id:FL_VIDEO.id,start:FL_VIDEO.start,end:FL_VIDEO.end,sound:true,title:'YouTube: '+FL_VIDEO.title})},
   rect(){const W=scrW(),H=scrH(),sb=sbH();const top=sb+52,bottom=H-cssPx('--kb');const aH=bottom-top;const a=FL_VIDEO.aspect;
     if(a>1){const wd=W-24,h=wd/a;return{x:12,y:top+10,w:wd,h,wide:1}}
@@ -55,7 +55,8 @@ const FL={yt:null,on:false,
   close(){if(this.yt){this.yt.destroy();this.yt=null}this.on=false;const b=$('#fl-box');b.classList.remove('on');b.innerHTML='';$('#k-list').style.paddingRight=''}
 };
 
-function linkCard(){return `<button class="k-link" id="k-link"><img class="im" src="${A('hd_a')}" alt=""><span class="tx"><b>${esc(FL_VIDEO.title)}</b><span>youtube.com</span></span></button>`}
+/* 꺄톡 link preview, like a real shared YouTube link: YouTube's own thumbnail + the video's title */
+function linkCard(){return `<button class="k-link" id="k-link">${thumbImg(FL_VIDEO.id,'class="im"')}<span class="tx"><b>${esc(FL_VIDEO.title)}</b><span class="ds">${esc(FL_VIDEO.desc||'')}</span><u>youtube.com</u></span></button><span class="k-share">${ic('shareup')}</span>`}
 function shopCard(){const d=new Date(Date.now()+864e5);return `<button class="k-link shop"><span class="im shopim">${couponArt()}</span><span class="tx"><b>커플 산타 코스튬 세트 (2인, 모자+망토+루돌프 머리띠)</b><span>쿠빵 · 총알배송 내일(${'일월화수목금토'[d.getDay()]}) 도착</span><span class="price">29,900원</span></span></button>`}
 function couponArt(){return `<svg viewBox="0 0 120 64" width="100%" height="100%" aria-hidden="true"><rect width="120" height="64" fill="#fff3f0"/>
 <g transform="translate(22 8)"><path d="M4 30 L22 4 L36 30 Z" fill="#e63946"/><rect x="0" y="28" width="40" height="8" rx="4" fill="#fff" stroke="#eee"/><circle cx="23" cy="4" r="4.5" fill="#fff" stroke="#eee"/><path d="M2 40h36l4 18H-2z" fill="#c81d3a"/></g>
