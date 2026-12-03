@@ -1,0 +1,65 @@
+/* ================= game over = her incoming call ================= */
+async function gfCall(){
+  FL.close();Walk.stop();Reels.unembed();Reels.sheet(false);Shorts.stop();KB.show(false);Noti.clear();bgmStop();
+  const sc=$('#s-call');sc.classList.remove('talking');$('#cl-sub').textContent='휴대전화';$('#cl-live').textContent='';
+  $('#cl-av').style.backgroundImage=`url(${gfAvatar('angry')})`;$('#cl-av').classList.add('ring');
+  show('s-call');ringStart();
+  const r=await hold(res=>{$('#cl-no').onclick=()=>res('no');$('#cl-ok').onclick=()=>res('ok');return()=>{$('#cl-no').onclick=$('#cl-ok').onclick=null}});
+  ringStop();SFX.tap();$('#cl-av').classList.remove('ring');
+  $('#cl-no span').textContent='거절';if(r==='ok'){sc.classList.add('talking');$('#cl-no span').textContent='종료';let s=0;const tick=setInterval(()=>{s++;$('#cl-sub').textContent='00:'+String(s).padStart(2,'0')},1000);$('#cl-sub').textContent='00:00';
+    try{for(const l of ['오빠.','지금 장난해?','처음부터 다시 해.']){$('#cl-live').textContent=l;await w(1500)}}finally{clearInterval(tick)}
+    $('#cl-live').textContent='통화 종료';tone(480,.18,{type:'sine',vol:.12});tone(480,.18,{type:'sine',vol:.12,at:.3});await w(1100)}
+  else{$('#cl-sub').textContent='통화 거절';await w(700);Noti.push('talk','자기♥','왜 끊어? 🙂',null);await w(1400);Noti.push('talk','자기♥','다시 해',null);await w(1500)}
+  Noti.clear();
+}
+
+/* ================= ending: her chat, the 쿠빵 order, the phone locks ================= */
+async function shareGame(){const url=location.href.split('#')[0];const text='여친한테 안 걸리고 산타 카리나 볼 수 있어? 🎅 「산타 카리나 피하기」';
+  try{if(navigator.share){await navigator.share({title:'산타 카리나 피하기',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text+'\n'+url);igToast('링크를 복사했어요')}catch(e){igToast('주소창의 링크를 복사해서 보내 주세요')}}
+async function ending(){
+  bgmMode('clean');
+  await hold(res=>{Noti.push('talk','자기♥','오빠…',res,{stay:1});const t=setTimeout(()=>Noti.push('talk','자기♥','캡처 잘 봤어',res,{stay:1}),1500);return()=>clearTimeout(t)});
+  await appClose('tube');await w(250);await appLaunch('talk','s-chat');
+  Chat.reset();KB.show(false);KB.field('',false);KB.sug([]);Chat.divider('여기까지 읽었습니다.');Chat.gf('오빠…',{dur:0,silent:1});Chat.gf('캡처 잘 봤어',{dur:0,silent:1});
+  await w(600);await Chat.say(['......','강아지, 자동차, 축구, 김치찌개','알고리즘 왜 이렇게 건전해? ㅋㅋㅋ','노력한 거 다 보인다 😂','그래서 말인데']);
+  await w(900);Chat.gfHTML(shopCard());await Chat.say(['방금 주문했어 🛒','크리스마스에 우리도 이거 맞춰 입자 🎅']);
+  KB.show(true);const r=await KB.ask(['❤️ 완전 좋아','카리나보다 니가 더 좋아','루돌프는 내가 할게']);await w(300);KB.show(false);Chat.readAll();
+  await Chat.say([['ㅋㅋㅋ 그럴 줄 알았어','ㅋㅋㅋㅋ 말은 잘해','ㅋㅋㅋ 코 빨갛게 칠해 줄게'][r.i],'메리 크리스마스 오빠 🎄']);
+  await w(2000);
+  /* side button: the phone locks */
+  SFX.lock();const B=$('#blackout');B.style.display='block';await B.animate([{opacity:0},{opacity:1}],{duration:160,fill:'forwards'}).finished.catch(()=>{});
+  lsSet('skg2_done',true);
+  show('s-lock');const tm=new Date(Date.now()+864e5);
+  Lock.notis([{app:'shop',title:'쿠빵',body:`주문하신 커플 산타 코스튬 세트, 내일(${'일월화수목금토'[tm.getDay()]}) 도착 예정이에요 🎁`},
+    {app:'talk',title:'자기♥',body:'이 게임 친구들한테도 보내봐 ㅋㅋ 누가 들키나 보자',onTap:()=>{SFX.tap();shareGame()}}]);
+  await w(900);B.animate([{opacity:1},{opacity:0}],{duration:500,fill:'forwards'}).finished.then(()=>{B.style.display='none';B.getAnimations().forEach(a=>a.cancel())}).catch(()=>{});
+  await Lock.waitOpen();
+  flow('again');
+}
+
+/* ================= flow ================= */
+function cleanup(){Walk.stop();FL.close();Shorts.stop();Reels.unembed();Reels.sheet(false);KB.show(false);KB.sug([]);Noti.clear();ringStop();bgmStop();
+  $('#launch').classList.remove('on');$('#nt-menu').classList.remove('on','open');$('#blackout').style.display='none';$$('.scr').forEach(s=>{s.style.zIndex='';s.getAnimations().forEach(a=>a.cancel())})}
+async function runPhase(fn,retry){for(;;){const r=await fn(retry);if(r==='ok')return;await gfCall();retry=true}}
+async function flow(from='lock'){cancelAll();cleanup();
+  try{
+    if(from==='lock'||from==='again'){let nags;if(from==='again'){Shorts.i=0;Shorts.swipes=0;Shorts.open();nags=await (async()=>{await w(2500);return await hold(res=>{Noti.push('talk','자기♥','오빠 뭐해?',()=>res(['오빠 뭐해?']),{stay:1});return()=>{}})})();Shorts.stop()}
+      else nags=await introShorts();
+      await introChat(nags);await runPhase(phase1,false);from='p2'}
+    else if(from==='p1'){await runPhase(phase1,true);from='p2'}
+    if(from==='p2'){if(CUR!=='s-chat')show('s-chat');await runPhase(phase2,false);from='p3'}
+    if(from==='p3'){if(CUR!=='s-explore'&&CUR!=='s-reels')show('s-explore');await runPhase(phase3,false)}
+    await ending();
+  }catch(e){if(e!==CANCEL)console.error(e)}}
+
+function boot(){
+  fillIcons();KB.build();Home.build();Lock.init();Shorts.init();Reels.init();Tube.init();
+  layout();sbClock();setInterval(sbClock,15000);
+  addEventListener('resize',layout);document.addEventListener('fullscreenchange',()=>setTimeout(layout,60));document.addEventListener('webkitfullscreenchange',()=>setTimeout(layout,60));
+  document.addEventListener('visibilitychange',()=>{if(!AU.ctx)return;if(document.hidden)AU.ctx.suspend().catch(()=>{});else AU.ctx.resume().catch(()=>{})});
+  /* debugging/testing only (not visible in the game): __G.jump('p1'|'p2'|'p3') */
+  window.__G={flow,jump:p=>flow(p),Walk,KB,FL,Reels,Tube};
+  flow('lock');
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
