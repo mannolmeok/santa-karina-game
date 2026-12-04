@@ -13,6 +13,7 @@ const Chat={lastWho:null,lastMeta:null,nm:'자기♥',
   bub(text){const b=document.createElement('div');b.className='bub';b.textContent=text;return b.outerHTML},
   gf(text,o={}){const r=this.row('gf',this.bub(text),o.when);this.push(r,o.dur==null?300:o.dur);if(!o.silent)SFX.pop();return r},
   gfHTML(html,o={}){const r=this.row('gf',html,o.when);this.push(r,o.dur==null?340:o.dur);if(!o.silent)SFX.pop();return r},
+  meHTML(html,o={}){const r=this.row('me',html,o.when);this.push(r,o.dur==null?320:o.dur);if(!o.silent)SFX.send();return r},
   me(text,o={}){const r=this.row('me',this.bub(text),o.when);if(o.read)r.querySelector('.rd').remove();this.push(r,o.dur==null?280:o.dur);if(!o.silent)SFX.send();return r},
   divider(t){const d=document.createElement('div');d.className='k-div';d.textContent=t;this.push(d,0);this.lastWho=null},
   readAll(){$$('#k-list .rd').forEach(x=>x.remove())},
@@ -29,7 +30,7 @@ const KB={on:false,full:true,
   show(on){if(!on&&this.on)this.field('',false);this.on=on;const h=on?this.height():0;root.style.setProperty('--kbh',h+'px');root.style.setProperty('--kb',(h+56)+'px');$('#kb-keys').style.display=this.full?'':'none';FL.place()},
   field(t,typed){const f=$('#k-field');if(t){f.innerHTML=esc(t)+'<span class="cur"></span>';f.classList.add('typed');$('#k-send').classList.add('on')}else{f.innerHTML=typed===false?'메시지 입력':'<span class="cur"></span>';f.classList.remove('typed');$('#k-send').classList.remove('on')}},
   async autoType(text,o={}){if(!this.on){this.show(true);await w(320)}let s='';for(const ch of text){s+=ch;this.field(s);SFX.key();await w(o.speed||rand(70,130))}await w(260);this.field('');Chat.me(text);return text},
-  sug(words){const box=$('#k-sug');box.innerHTML='';(words||[]).forEach(t=>{const b=document.createElement('button');b.textContent=t;box.appendChild(b)});return[...box.children]},
+  sug(words){const box=$('#k-sug');box.innerHTML='';(words||[]).forEach(t=>{const b=document.createElement('button');b.textContent=t;if(/^[^\p{L}\p{N}]+$/u.test(t))b.className='emo';box.appendChild(b)});return[...box.children]},
   /* show options; resolve with the chosen one (sent as my message) or null on timeout */
   ask(opts,ms){return hold(res=>{const btns=this.sug(opts);let tm=null;
     btns.forEach((b,i)=>b.onclick=()=>{SFX.key();this.sug([]);this.field(opts[i]);setTimeout(()=>{this.field('');Chat.me(opts[i])},120);res({i,text:opts[i]})});

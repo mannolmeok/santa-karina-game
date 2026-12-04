@@ -19,6 +19,9 @@ for f in sorted(glob.glob(f'{G}/assets/*.png')):
     buf = io.BytesIO()
     im.save(buf, 'PNG', optimize=True)
     assets[n] = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
+# photos (wallpaper, scarf photos she sends): JPEG as is
+for f in sorted(glob.glob(f'{G}/assets/*.jpg')):
+    assets[os.path.basename(f)[:-4]] = 'data:image/jpeg;base64,' + base64.b64encode(open(f, 'rb').read()).decode()
 ajs = 'const ASSET=' + json.dumps(assets) + ';\n'
 
 title = '<title>산타 카리나 피하기</title>'

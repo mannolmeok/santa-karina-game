@@ -56,6 +56,13 @@ const IC={
   clock:'<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/>',
   list:'<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="15" y2="18"/><polygon points="17 15 22 18 17 21" fill="currentColor"/><line x1="3" y1="6" x2="3.1" y2="6"/><line x1="3" y1="12" x2="3.1" y2="12"/><line x1="3" y1="18" x2="3.1" y2="18"/>',
   share:'<polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/>',
+  x:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+  dl:'<path d="M12 4v11"/><polyline points="7 10 12 15 17 10"/><path d="M5 20h14"/>',
+  arrowul:'<line x1="17" y1="17" x2="7.5" y2="7.5"/><polyline points="7 15 7 7 15 7"/>',
+  bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+  chevr:'<polyline points="9 6 15 12 9 18"/>',
+  cast:'<path d="M3 8V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/><path d="M3 12a8 8 0 0 1 8 8"/><path d="M3 16a4 4 0 0 1 4 4"/><line x1="3" y1="20" x2="3.01" y2="20"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   alarm:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3 2 6M19 3l3 3"/>',
   msg:'<path fill="currentColor" stroke="none" d="M12 4C6.8 4 3 7.4 3 11.5c0 2.2 1.1 4.1 2.9 5.4L5 20.5l3.7-2.1c1 .3 2.1.5 3.3.5 5.2 0 9-3.4 9-7.5S17.2 4 12 4z"/>',
@@ -125,7 +132,7 @@ function rectIn(el){const R=$('#screen').getBoundingClientRect(),k=R.width/scrW(
 
 /* ================= screens ================= */
 let CUR='';
-const PAN_SCR=['s-shorts','s-reels','s-explore'];
+const PAN_SCR=['s-shorts','s-reels','s-explore','s-igfollow','s-igsaved'];
 function show(id,anim){CUR=id;root.classList.toggle('pan',PAN_SCR.includes(id));$$('.scr').forEach(s=>{const on=s.id===id;s.classList.toggle('on',on);if(on&&anim){s.classList.remove('enter');void s.offsetWidth;s.classList.add('enter')}});
   const el=$('#'+id);root.style.setProperty('--sbc',el&&el.dataset.sb==='dark'?'#111':'#fff')}
 function flash(op=.85){$('#flash').animate([{opacity:op},{opacity:0}],{duration:450,easing:'ease-out'})}
@@ -305,3 +312,11 @@ function snapFeed(el,onPage){let t=null,cur=0;const ph=()=>el.clientHeight||scrH
   el.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(settle,160)},{passive:true});
   if('onscrollend' in window)el.addEventListener('scrollend',()=>{clearTimeout(t);settle()});
   return{get k(){return cur},to(k,smooth=true){el.scrollTo({top:k*ph(),behavior:smooth?'smooth':'auto'})},set(k){cur=k;el.scrollTop=k*ph()},sync(){el.scrollTop=cur*ph()}}}
+
+/* small round profile pictures for made-up accounts/channels: a gradient + one of the phone's own emoji */
+function emoAv(e,c1='#e9e4f5',c2='#c9bfe6'){const k='av'+e+c1+c2;if(AVC[k])return AVC[k];const cv=document.createElement('canvas');cv.width=cv.height=96;const c=cv.getContext('2d');
+  const g=c.createLinearGradient(0,0,96,96);g.addColorStop(0,c1);g.addColorStop(1,c2);c.fillStyle=g;c.fillRect(0,0,96,96);
+  c.font='54px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(e,48,53);return AVC[k]=cv.toDataURL()}
+
+/* end-of-game numbers (never shown during play): filled by each phase's last, successful run */
+const SC={reset(){Object.assign(this,{calls:0,ok1:0,n1:10,c2:0,c3:0,t2:0,t3:0,likes:0,gfUnf:0,inno:0})}};SC.reset();

@@ -16,6 +16,7 @@
 <!-- shorts (너튜브) -->
 <section id="s-shorts" class="scr" aria-label="너튜브 Shorts">
   <div id="sh-feed"></div>
+  <div class="sh-cmt"><span class="in">댓글 올리기...</span><span class="em">❤️</span><span class="em">😂</span><span class="em">😢</span></div>
   <div class="sh-top"><button aria-label="뒤로" data-ic="arrowl"></button><b>Shorts</b><span class="sp"></span><button id="sh-snd" aria-label="소리 켜기" data-ic="vol"></button><button aria-label="검색" data-ic="search"></button><button aria-label="더보기" data-ic="more"></button></div>
 </section>
 
@@ -39,7 +40,6 @@
 <!-- 인싸그램 DM -->
 <section id="s-idm" class="scr ig" data-sb="dark" aria-label="인싸그램 메시지">
   <div class="ig-head"><button aria-label="뒤로" data-ic="back"></button><span class="av" id="idm-av"></span><div class="nm"><b>jagi_heart</b><small>자기♥ · 활동 중</small></div><button aria-label="전화" data-ic="phone"></button><button aria-label="영상통화" data-ic="video"></button></div>
-  <div class="idm-prof"><span class="av" id="idm-pav"></span><b>자기♥</b><small>jagi_heart · 인싸그램</small><span class="btn">프로필 보기</span></div>
   <div id="idm-list"></div>
   <div class="idm-in"><span class="cam" data-ic="camera"></span><span style="flex:1">메시지 보내기...</span><span data-ic="mic"></span><span data-ic="image"></span></div>
 </section>
@@ -65,16 +65,46 @@
   </div></div>
 </section>
 
-<!-- 너튜브 watch history -->
-<section id="s-tube" class="scr" data-sb="dark" aria-label="너튜브 시청 기록">
-  <div class="nt-head"><button aria-label="뒤로" data-ic="back"></button><b>시청 기록</b><button aria-label="검색" data-ic="search"></button><button aria-label="더보기" data-ic="more"></button></div>
+<!-- 인싸그램 search history -->
+<section id="s-igsearch" class="scr ig" data-sb="dark" aria-label="인싸그램 검색">
+  <div class="igs-top"><button id="igs-back" aria-label="뒤로" data-ic="back"></button><div class="igs-in"><span data-ic="search"></span>검색</div></div>
+  <div class="igs-hd"><b>최근 검색 항목</b><span>모두 보기</span></div>
+  <div id="igs-list"></div>
+</section>
+<!-- 인싸그램 following -->
+<section id="s-igfollow" class="scr ig" data-sb="dark" aria-label="인싸그램 팔로잉">
+  <div class="igf-top"><button id="igf-back" aria-label="뒤로" data-ic="back"></button><b>oppa_real</b></div>
+  <div class="igf-tabs"><span>팔로워 180</span><span class="on">팔로잉 <b id="igf-n">213</b></span></div>
+  <div class="igf-search"><span data-ic="search"></span>검색</div>
+  <div class="igf-sort">정렬 기준: <b>기본</b></div>
+  <div id="igf-list"></div>
+</section>
+<!-- 인싸그램 saved -->
+<section id="s-igsaved" class="scr ig" data-sb="dark" aria-label="인싸그램 저장됨">
+  <div class="igv-top"><button id="igv-back" aria-label="뒤로" data-ic="back"></button><b>모든 게시물</b></div>
+  <div id="igv-grid"></div>
+</section>
+
+<!-- 너튜브 lists: 시청 기록 / 나중에 볼 동영상 / 검색 기록 / 구독 -->
+<section id="s-tube" class="scr" data-sb="dark" aria-label="너튜브">
+  <div class="nt-head"><button id="nt-back" aria-label="뒤로" data-ic="back"></button><b id="nt-title">시청 기록</b><button id="nt-sbtn" aria-label="검색" data-ic="search"></button><button aria-label="더보기" data-ic="more"></button></div>
+  <div class="nt-sbar"><button id="nt-sback" aria-label="뒤로" data-ic="back"></button><div class="in">너튜브 검색</div><span data-ic="mic"></span></div>
   <div id="nt-scroll"><div id="nt-list"></div></div>
-  <div id="nt-menu"><div class="dim"></div><div class="pn">
-    <button class="it" data-ic="clock">나중에 볼 동영상에 저장</button>
-    <button class="it" data-ic="list">재생목록에 저장</button>
-    <button class="it" data-ic="share">공유</button>
-    <button class="it" data-act="del" data-ic="trash">시청 기록에서 삭제</button>
-  </div></div>
+  <div class="nt-nav"></div>
+  <div id="nt-menu"><div class="dim"></div><div class="pn"></div></div>
+</section>
+
+<!-- 너튜브 "나" tab -->
+<section id="s-tme" class="scr" data-sb="dark" aria-label="너튜브 내 페이지">
+  <div class="tm-head"><span class="sp"></span><button aria-label="전송" data-ic="cast"></button><button id="tm-sbtn" aria-label="검색" data-ic="search"></button><button aria-label="설정" data-ic="gear"></button></div>
+  <div class="tm-body">
+    <div class="tm-prof"><span class="av"></span><div><b>오빠</b><small>@oppa_real · 채널 보기 ›</small></div></div>
+    <div class="tm-sec"><b>기록</b><button id="tm-hall">모두 보기</button></div>
+    <div class="tm-hist" id="tm-hist"></div>
+    <div class="tm-sec"><b>재생목록</b><button>모두 보기</button></div>
+    <div class="tm-pl"><button id="tm-later" class="pl"><span class="th" id="tm-lth"></span><b>나중에 볼 동영상</b><small id="tm-ln">비공개</small></button><button class="pl"><span class="th lk"></span><b>좋아요 표시한 동영상</b><small>비공개</small></button></div>
+  </div>
+  <div class="nt-nav"></div>
 </section>
 
 <!-- incoming call -->
@@ -90,6 +120,7 @@
 <div id="launch"></div>
 <div id="ntoast"></div>
 <div id="noti-wrap"></div>
+<div id="pv"><div class="pv-top"><button id="pv-x" aria-label="닫기" data-ic="x"></button><div class="t"><b>자기♥</b><small id="pv-tm"></small></div></div><img id="pv-img" alt=""><div class="pv-bot"><button id="pv-dl" aria-label="저장" data-ic="dl"></button><button id="pv-sh" aria-label="공유" data-ic="shareup"></button></div></div>
 <div id="shot"></div>
 <div id="flash"></div>
 <div id="blackout"></div>

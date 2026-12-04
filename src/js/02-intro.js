@@ -1,7 +1,9 @@
 /* ================= lock screen ================= */
 const WALL='radial-gradient(120% 60% at 20% 10%,#5b3a9e 0%,rgba(91,58,158,0) 60%),radial-gradient(90% 50% at 90% 80%,#c2185b 0%,rgba(194,24,91,0) 60%),linear-gradient(170deg,#1b1240,#2d1150 55%,#120a26)';
 const Lock={
-  init(){[$('#lk-wall'),$('#hm-wall'),$('#cl-wall')].forEach(el=>{el.style.background=WALL;el.style.filter='none';el.style.inset='0'})},
+  /* wallpaper: a photo-like winter night with out-of-focus Christmas lights (rendered for the game, assets/wall.jpg) */
+  init(){const bg=A('wall')?`#140c22 url(${A('wall')}) center/cover no-repeat`:WALL;
+    [['lk-wall','none','0'],['hm-wall','brightness(.82)','0'],['cl-wall','blur(26px) brightness(.5)','-30px']].forEach(([id,f,ins])=>{const el=$('#'+id);el.style.background=bg;el.style.filter=f;el.style.inset=ins})},
   notis(list){const box=$('#lk-notis');box.innerHTML='';list.forEach(n=>{const b=document.createElement('button');b.className='lk-n';
     b.innerHTML=`${APPIC[n.app]}<div class="m"><div class="h"><span></span><em>${n.when||'지금'}</em></div><div class="b"></div></div>`;
     b.querySelector('.h span').textContent=n.title;b.querySelector('.b').textContent=n.body;if(n.onTap)b.onclick=e=>{e.stopPropagation();n.onTap()};box.appendChild(b)})},
@@ -35,25 +37,31 @@ const SHORTS=[
 ];
 const SH_NUM=[['3천','48'],['1.2만','215'],['8.4천','97'],['5.1천','63'],['2.3만','402'],['9.7천','131']];
 const SH_REP=8;
-/* Full-width player. Nothing covers it: the header sits above it, channel/title/buttons below it (YouTube embed rules).
-   Pages scroll natively with snap, so the next Short slides up under your finger like the real app. */
+/* Same layout as the real app, but nothing covers the player: header above it, rail beside it, channel/title/progress
+   below it (YouTube embed rules). Pages scroll natively with snap, so the next Short slides up under your finger. */
 const Shorts={k:0,yt:null,swipes:0,bad:new Set(),pg:null,feed:null,
   get i(){return this.k%SHORTS.length},
-  build(){let h='';for(let k=0;k<SHORTS.length*SH_REP;k++){const n=k%SHORTS.length,v=SHORTS[n],[lk,cm]=SH_NUM[n%SH_NUM.length];
-      h+=`<div class="sh-pg" data-k="${k}"><div class="sh-box">${LOADER}${thumbImg(v.id,'class="th" loading="lazy"')}</div><div class="sh-prog"><i></i></div>
-        <div class="sh-cap"><div class="row"><span class="av"></span><span class="ch">${esc(v.ch||'')}</span><button class="sub">구독</button><span class="sp"></span>
-        <button class="act lk" aria-label="좋아요">${ic('heart')}<b>${lk}</b></button><button class="act" aria-label="댓글">${ic('comment2')}<b>${cm}</b></button><button class="act" aria-label="공유">${ic('sharear')}</button></div>
-        <div class="tt">${esc(v.tt)}</div></div></div>`}
+  build(){let h='';for(let k=0;k<SHORTS.length*SH_REP;k++){const n=k%SHORTS.length,v=SHORTS[n],[lk,cm]=SH_NUM[n%SH_NUM.length],nx=SHORTS[(n+1)%SHORTS.length];
+      h+=`<div class="sh-pg" data-k="${k}"><div class="sh-box">${LOADER}${thumbImg(v.id,'class="th" loading="lazy"')}</div>
+        <div class="sh-rail"><button class="lk" aria-label="좋아요">${ic('heart')}<b>${lk}</b></button><button aria-label="댓글">${ic('comment2')}<b>${cm}</b></button><button aria-label="저장">${ic('bookmark')}<b>저장</b></button><button aria-label="공유">${ic('sharear')}<b>공유</b></button><button aria-label="리믹스">${ic('remixc')}<b>리믹스</b></button><span class="snd"></span></div>
+        <div class="sh-cap"><div class="who"><span class="av"></span><span class="ch">${esc(v.ch||'')}</span><button class="sub">구독</button></div><div class="tt">${esc(v.tt)}</div><div class="pill">▶ ${esc(nx.tt)}</div></div>
+        <div class="sh-prog"><i></i></div></div>`}
     $('#sh-feed').innerHTML=h},
+  /* the player is never covered: header above it, buttons beside it, channel/title/progress below it (YouTube embed rules) */
+  geo(){const W=scrW(),H=scrH(),sb=sbH();const top=sb+48;const below=118+3+68+cssPx('--sbot');const rail=68;
+    let h=H-top-below,wd=h*9/16;if(wd>W-rail){wd=W-rail;h=wd*16/9}const left=Math.max(0,(W-rail-wd)/2);
+    const st=$('#s-shorts').style;st.setProperty('--shL',left+'px');st.setProperty('--shT',top+'px');st.setProperty('--shW',wd+'px');st.setProperty('--shH',h+'px')},
   init(){const F=$('#sh-feed');this.feed=snapFeed(F,(k,d)=>{this.k=k;if(!this.auto){this.swipes++;SFX.swoosh()}this.auto=false;this.load()});
-    onResize.push(()=>{if(CUR==='s-shorts')this.feed.sync()});
+    onResize.push(()=>{if(CUR==='s-shorts'){this.geo();this.feed.sync()}});
     addEventListener('keydown',e=>{if(CUR!=='s-shorts')return;if(e.key==='ArrowDown'){e.preventDefault();this.feed.to(this.k+1)}if(e.key==='ArrowUp'){e.preventDefault();this.feed.to(Math.max(0,this.k-1))}});
     F.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SFX.tap();
       if(b.classList.contains('sub')){const on=b.classList.toggle('on');b.textContent=on?'구독중':'구독'}else if(b.classList.contains('lk'))b.classList.toggle('liked')});
     $('#sh-snd').onclick=()=>{ac();SOUND.want=!this.soundOn;this.setSnd(SOUND.want);if(this.yt){if(SOUND.want)this.yt.trySound();else this.yt.mute()}};
     loopOn('shprog',()=>{if(CUR!=='s-shorts'||!this.pg)return;const y=this.yt;const p=y&&y.dur&&y.t!=null?clamp(y.t/y.dur,0,1):0;this.pg.querySelector('.sh-prog i').style.width=(p*100)+'%'})},
   setSnd(on){this.soundOn=on;const b=$('#sh-snd');b.innerHTML=ic(on?'vol':'volx');b.setAttribute('aria-label',on?'소리 끄기':'소리 켜기')},
-  cap(id,m){$$('#sh-feed .sh-pg').forEach(pg=>{if(SHORTS[pg.dataset.k%SHORTS.length].id!==id)return;if(m.title)pg.querySelector('.tt').textContent=m.title;if(m.ch)pg.querySelector('.ch').textContent=m.ch})},
+  cap(id,m){const L=SHORTS.length;$$('#sh-feed .sh-pg').forEach(pg=>{const n=pg.dataset.k%L;
+    if(SHORTS[(n+1)%L].id===id&&m.title)pg.querySelector('.pill').textContent='▶ '+m.title;
+    if(SHORTS[n].id!==id)return;if(m.title)pg.querySelector('.tt').textContent=m.title;if(m.ch)pg.querySelector('.ch').textContent=m.ch})},
   load(){if(this.yt){this.yt.destroy();this.yt=null}
     const v=SHORTS[this.i];this.pg=$(`#sh-feed .sh-pg[data-k="${this.k}"]`);if(!this.pg)return;this.pg.querySelector('.sh-prog i').style.width='0';
     [v,SHORTS[(this.i+1)%SHORTS.length]].forEach(x=>ytMeta(x.id).then(m=>{if(m)this.cap(x.id,m)}));
@@ -61,7 +69,7 @@ const Shorts={k:0,yt:null,swipes:0,bad:new Set(),pg:null,feed:null,
     if(this.bad.has(v.id)){setTimeout(skip,400);return}
     this.yt=new YTP(this.pg.querySelector('.sh-box'),{id:v.id,sound:true,title:'YouTube Shorts: '+v.tt,onNoSound:()=>this.setSnd(false),onReady:()=>this.setSnd(SOUND.want),
       onFail:()=>{this.bad.add(v.id);skip()}})},
-  open(){show('s-shorts');this.build();this.feed.set(0);this.k=0;this.setSnd(SOUND.want);this.load()},
+  open(){show('s-shorts');this.geo();this.build();this.feed.set(0);this.k=0;this.setSnd(SOUND.want);this.load()},
   stop(){if(this.yt){this.yt.destroy();this.yt=null}}
 };
 
